@@ -1,0 +1,749 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==============================================================================
+// ENUMS
+// ==============================================================================
+
+enum RoleName {
+  STUDENT
+  FACULTY
+  LIBRARIAN
+  SUPER_ADMIN
+}
+
+enum AccountStatus {
+  PENDING_APPROVAL
+  ACTIVE
+  SUSPENDED
+  DEACTIVATED
+}
+
+enum CopyStatus {
+  AVAILABLE
+  ISSUED
+  RESERVED
+  DAMAGED
+  LOST
+  MAINTENANCE
+  RETIRED
+}
+
+enum BookCondition {
+  NEW
+  GOOD
+  FAIR
+  POOR
+  DAMAGED
+}
+
+enum BorrowStatus {
+  ACTIVE
+  RETURNED
+  OVERDUE
+  LOST
+}
+
+enum ReservationStatus {
+  PENDING
+  APPROVED
+  READY_FOR_PICKUP
+  FULFILLED
+  EXPIRED
+  CANCELLED
+  REJECTED
+}
+
+enum FineType {
+  OVERDUE
+  LOST_BOOK
+  DAMAGED_BOOK
+  MANUAL_ADJUSTMENT
+}
+
+enum FineStatus {
+  UNPAID
+  PARTIALLY_PAID
+  PAID
+  WAIVED
+}
+
+enum PaymentMethod {
+  CASH
+  UPI
+  CARD
+  NET_BANKING
+  WAIVER
+}
+
+enum NotificationType {
+  DUE_REMINDER
+  OVERDUE_ALERT
+  RESERVATION_READY
+  ISSUE_CONFIRMATION
+  RETURN_CONFIRMATION
+  FINE_PAYMENT
+  ANNOUNCEMENT
+  ACCOUNT_STATUS
+}
+
+enum NotificationChannel {
+  IN_APP
+  EMAIL
+  SMS
+}
+
+// ==============================================================================
+// AUTHENTICATION, RBAC & SESSIONS
+// ==============================================================================
+
+model User {
+  id                  String        @id @default(cuid())
+  email               String        @unique
+  passwordHash        String
+  fullName            String
+  phone               String?
+  profilePhotoUrl     String?
+  status              AccountStatus @default(PENDING_APPROVAL)
+  failedLoginAttempts Int           @default(0)
+  lockedUntil         DateTime?
+  lastLoginAt         DateTime?
+  roleId              String
+  role                Role          @relation(fields: [roleId], references: [id])
+
+  // Profiles (one-to-one based on role)
+  studentProfile   StudentProfile?
+  librarianProfile LibrarianProfile?
+  facultyProfile   FacultyProfile?
+
+  // Relations
+  sessions             Session[]
+  passwordResetTokens  PasswordResetToken[]
+  borrowTransactions   BorrowTransaction[]  @relation("BorrowerTransactions")
+  issuedTransactions   BorrowTransaction[]  @relation("IssuerTransactions")
+  returnTransactions   ReturnTransaction[]  @relation("ReceiverTransactions")
+  reservations         Reservation[]
+  fineRecords          FineRecord[]
+  finePaymentsReceived FinePayment[]        @relation("PaymentReceiver")
+  notifications        Notification[]
+  announcements        Announcement[]
+  auditLogs            AuditLog[]
+  wishlistItems        WishlistItem[]
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([email])
+  @@index([roleId])
+  @@index([status])
+  @@index([deletedAt])
+}
+
+model Role {
+  id          String           @id @default(cuid())
+  name        RoleName         @unique
+  description String?
+  users       User[]
+  permissions RolePermission[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Permission {
+  id          String           @id @default(cuid())
+  code        String           @unique // e.g., "books:create", "circulation:issue", "fines:waive"
+  description String?
+  roles       RolePermission[]
+
+  createdAt DateTime @default(now())
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+model Session {
+  id               String   @id @default(cuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshTokenHash String   @unique
+  userAgent        String?
+  ipAddress        String?
+  expiresAt        DateTime
+  isRevoked        Boolean  @default(false)
+  createdAt        DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+// ==============================================================================
+// ACADEMIC STRUCTURE & USER PROFILES
+// ==============================================================================
+
+model Department {
+  id          String  @id @default(cuid())
+  code        String  @unique // e.g., "CSE", "EE", "ME", "CE", "ECE"
+  name        String  @unique // e.g., "Computer Science & Engineering"
+  description String?
+  isActive    Boolean @default(true)
+
+  courses         Course[]
+  students        StudentProfile[]
+  faculty         FacultyProfile[]
+  books           BookCatalog[]
+  digitalResources DigitalResource[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Course {
+  id           String     @id @default(cuid())
+  code         String     @unique // e.g., "BTECH-CSE", "DIPLOMA-EE"
+  name         String
+  durationYrs  Int        @default(4)
+  departmentId String
+  department   Department @relation(fields: [departmentId], references: [id])
+
+  semesters Semester[]
+  students  StudentProfile[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([departmentId])
+}
+
+model Semester {
+  id       String @id @default(cuid())
+  number   Int // 1 to 8
+  name     String // e.g., "Semester 1"
+  courseId String
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  students StudentProfile[]
+
+  @@unique([courseId, number])
+}
+
+model StudentProfile {
+  id               String     @id @default(cuid())
+  userId           String     @unique
+  user             User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  studentCode      String     @unique // e.g., "BPCIT-STU-2026-0001"
+  enrollmentNumber String     @unique // University/Board registration or roll number
+  departmentId     String
+  department       Department @relation(fields: [departmentId], references: [id])
+  courseId         String
+  course           Course     @relation(fields: [courseId], references: [id])
+  semesterId       String
+  semester         Semester   @relation(fields: [semesterId], references: [id])
+  academicYear     String // e.g., "2026-2027"
+  guardianPhone    String?
+  address          String?
+  maxBorrowLimit   Int        @default(4)
+  approvedById     String?
+  approvedAt       DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([studentCode])
+  @@index([enrollmentNumber])
+  @@index([departmentId])
+}
+
+model FacultyProfile {
+  id             String     @id @default(cuid())
+  userId         String     @unique
+  user           User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  facultyCode    String     @unique // e.g., "BPCIT-FAC-001"
+  designation    String // e.g., "Assistant Professor"
+  departmentId   String
+  department     Department @relation(fields: [departmentId], references: [id])
+  maxBorrowLimit Int        @default(10)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([facultyCode])
+  @@index([departmentId])
+}
+
+model LibrarianProfile {
+  id            String        @id @default(cuid())
+  userId        String        @unique
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  employeeCode  String        @unique // e.g., "BPCIT-LIB-001"
+  designation   String        @default("Librarian")
+  branchId      String
+  branch        LibraryBranch @relation(fields: [branchId], references: [id])
+  canManageBooks Boolean      @default(true)
+  canCollectFines Boolean     @default(true)
+  canWaiveFines Boolean       @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ==============================================================================
+// LIBRARY INFRASTRUCTURE (BRANCHES & SHELVES)
+// ==============================================================================
+
+model LibraryBranch {
+  id          String  @id @default(cuid())
+  code        String  @unique // e.g., "MAIN", "ANNEX"
+  name        String  @unique // e.g., "BPCIT Central Library"
+  location    String?
+  isActive    Boolean @default(true)
+
+  shelves    Shelf[]
+  librarians LibrarianProfile[]
+  bookCopies BookCopy[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Shelf {
+  id         String        @id @default(cuid())
+  branchId   String
+  branch     LibraryBranch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  code       String // e.g., "CSE-R1-S2"
+  rackNumber String // e.g., "Rack 01"
+  floor      String        @default("Ground Floor")
+  section    String? // e.g., "Computer Science & IT"
+
+  books      BookCatalog[]
+  bookCopies BookCopy[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([branchId, code])
+}
+
+// ==============================================================================
+// BOOK CATALOG & PHYSICAL COPIES (STRICT SEPARATION)
+// ==============================================================================
+
+model Author {
+  id         String       @id @default(cuid())
+  name       String       @unique
+  biography  String?
+  books      BookAuthor[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([name])
+}
+
+model Publisher {
+  id        String        @id @default(cuid())
+  name      String        @unique
+  website   String?
+  country   String?
+  books     BookCatalog[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([name])
+}
+
+model Category {
+  id          String         @id @default(cuid())
+  name        String         @unique
+  slug        String         @unique
+  description String?
+  parentId    String?
+  parent      Category?      @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children    Category[]     @relation("CategoryHierarchy")
+  books       BookCategory[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Supplier {
+  id                 String              @id @default(cuid())
+  name               String              @unique
+  contactPerson      String?
+  email              String?
+  phone              String?
+  address            String?
+  acquisitionRecords AcquisitionRecord[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model BookCatalog {
+  id              String   @id @default(cuid())
+  catalogCode     String   @unique // Collision-safe: e.g., "BOOK-000001"
+  title           String
+  subtitle        String?
+  isbn10          String?  @unique
+  isbn13          String?  @unique
+  edition         String?
+  publicationYear Int?
+  language        String   @default("English")
+  subject         String?
+  description     String?
+  coverImageUrl   String?
+  pageCount       Int?
+
+  publisherId  String?
+  publisher    Publisher?  @relation(fields: [publisherId], references: [id])
+  departmentId String?
+  department   Department? @relation(fields: [departmentId], references: [id])
+  defaultShelfId String?
+  defaultShelf Shelf?      @relation(fields: [defaultShelfId], references: [id])
+
+  authors      BookAuthor[]
+  categories   BookCategory[]
+  copies       BookCopy[]
+  reservations Reservation[]
+  acquisitions AcquisitionRecord[]
+  wishlists    WishlistItem[]
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([title])
+  @@index([isbn10])
+  @@index([isbn13])
+  @@index([departmentId])
+  @@index([deletedAt])
+}
+
+model BookAuthor {
+  bookId    String
+  authorId  String
+  isPrimary Boolean @default(true)
+  book      BookCatalog @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  author    Author      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@id([bookId, authorId])
+}
+
+model BookCategory {
+  bookId     String
+  categoryId String
+  book       BookCatalog @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  category   Category    @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([bookId, categoryId])
+}
+
+model BookCopy {
+  id            String        @id @default(cuid())
+  copyCode      String        @unique // Permanent, never reused: e.g., "BPCIT-2026-000001"
+  barcodeValue  String        @unique // Encoded in Code128 barcode
+  qrCodeValue   String        @unique // Encoded in QR payload
+  catalogId     String
+  catalog       BookCatalog   @relation(fields: [catalogId], references: [id])
+  branchId      String
+  branch        LibraryBranch @relation(fields: [branchId], references: [id])
+  shelfId       String?
+  shelf         Shelf?        @relation(fields: [shelfId], references: [id])
+
+  status        CopyStatus    @default(AVAILABLE)
+  condition     BookCondition @default(NEW)
+  acquisitionId String?
+  acquisition   AcquisitionRecord? @relation(fields: [acquisitionId], references: [id])
+  acquisitionDate DateTime    @default(now())
+  purchasePrice Decimal?      @db.Decimal(10, 2)
+  notes         String?
+
+  borrowTransactions BorrowTransaction[]
+  damagedRecords     DamagedBook[]
+  lostRecords        LostBook[]
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  retiredAt DateTime?
+
+  @@index([catalogId])
+  @@index([status])
+  @@index([barcodeValue])
+  @@index([qrCodeValue])
+}
+
+// Atomic sequence tables so IDs are collision-safe and never reused
+model CatalogIdSequence {
+  id         Int @id @default(1)
+  lastNumber Int @default(0)
+}
+
+model CopyIdSequence {
+  year       Int @id
+  lastNumber Int @default(0)
+}
+
+model AcquisitionRecord {
+  id            String      @id @default(cuid())
+  catalogId     String
+  catalog       BookCatalog @relation(fields: [catalogId], references: [id])
+  supplierId    String?
+  supplier      Supplier?   @relation(fields: [supplierId], references: [id])
+  invoiceNumber String?
+  quantity      Int
+  unitPrice     Decimal     @db.Decimal(10, 2)
+  totalAmount   Decimal     @db.Decimal(10, 2)
+  acquiredAt    DateTime    @default(now())
+  copies        BookCopy[]
+
+  createdAt DateTime @default(now())
+}
+
+// ==============================================================================
+// CIRCULATION: ISSUE, RETURN, RENEWAL & RESERVATIONS
+// ==============================================================================
+
+model BorrowTransaction {
+  id           String       @id @default(cuid())
+  receiptCode  String       @unique // e.g., "ISS-2026-000001"
+  copyId       String
+  copy         BookCopy     @relation(fields: [copyId], references: [id])
+  borrowerId   String
+  borrower     User         @relation("BorrowerTransactions", fields: [borrowerId], references: [id])
+  issuedById   String
+  issuedBy     User         @relation("IssuerTransactions", fields: [issuedById], references: [id])
+  issueDate    DateTime     @default(now())
+  dueDate      DateTime
+  renewalCount Int          @default(0)
+  status       BorrowStatus @default(ACTIVE)
+  notes        String?
+
+  returnTransaction ReturnTransaction?
+  fineRecords       FineRecord[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([copyId])
+  @@index([borrowerId])
+  @@index([status])
+  @@index([dueDate])
+}
+
+model ReturnTransaction {
+  id                  String            @id @default(cuid())
+  receiptCode         String            @unique // e.g., "RET-2026-000001"
+  borrowTransactionId String            @unique
+  borrowTransaction   BorrowTransaction @relation(fields: [borrowTransactionId], references: [id])
+  receivedById        String
+  receivedBy          User              @relation("ReceiverTransactions", fields: [receivedById], references: [id])
+  returnDate          DateTime          @default(now())
+  overdueDays         Int               @default(0)
+  conditionOnReturn   BookCondition     @default(GOOD)
+  remarks             String?
+
+  createdAt DateTime @default(now())
+}
+
+model Reservation {
+  id           String            @id @default(cuid())
+  catalogId    String
+  catalog      BookCatalog       @relation(fields: [catalogId], references: [id])
+  userId       String
+  user         User              @relation(fields: [userId], references: [id])
+  queuePos     Int
+  status       ReservationStatus @default(PENDING)
+  expiresAt    DateTime?
+  approvedAt   DateTime?
+  fulfilledAt  DateTime?
+  cancelledAt  DateTime?
+  notes        String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([catalogId, status])
+  @@index([userId, status])
+}
+
+// ==============================================================================
+// FINES, PAYMENTS, DAMAGED & LOST BOOKS
+// ==============================================================================
+
+model FineRecord {
+  id                  String             @id @default(cuid())
+  userId              String
+  user                User               @relation(fields: [userId], references: [id])
+  borrowTransactionId String?
+  borrowTransaction   BorrowTransaction? @relation(fields: [borrowTransactionId], references: [id])
+  type                FineType
+  amount              Decimal            @db.Decimal(10, 2)
+  paidAmount          Decimal            @default(0) @db.Decimal(10, 2)
+  status              FineStatus         @default(UNPAID)
+  reason              String
+  payments            FinePayment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, status])
+}
+
+model FinePayment {
+  id            String        @id @default(cuid())
+  receiptNumber String        @unique // e.g., "FIN-2026-000001"
+  fineId        String
+  fine          FineRecord    @relation(fields: [fineId], references: [id])
+  receivedById  String
+  receivedBy    User          @relation("PaymentReceiver", fields: [receivedById], references: [id])
+  amount        Decimal       @db.Decimal(10, 2)
+  method        PaymentMethod @default(CASH)
+  referenceNo   String?
+  paidAt        DateTime      @default(now())
+}
+
+model DamagedBook {
+  id             String        @id @default(cuid())
+  copyId         String
+  copy           BookCopy      @relation(fields: [copyId], references: [id])
+  reportedById   String
+  severity       BookCondition @default(DAMAGED)
+  description    String
+  repairCost     Decimal?      @db.Decimal(10, 2)
+  isRepaired     Boolean       @default(false)
+  repairedAt     DateTime?
+
+  createdAt DateTime @default(now())
+}
+
+model LostBook {
+  id               String   @id @default(cuid())
+  copyId           String
+  copy             BookCopy @relation(fields: [copyId], references: [id])
+  reportedByUserId String?
+  replacementCost  Decimal  @db.Decimal(10, 2)
+  isResolved       Boolean  @default(false)
+  notes            String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ==============================================================================
+// DIGITAL RESOURCES, WISHLIST, NOTIFICATIONS & SYSTEM CONFIG
+// ==============================================================================
+
+model DigitalResource {
+  id           String      @id @default(cuid())
+  title        String
+  author       String?
+  resourceType String // "EBOOK", "JOURNAL", "QUESTION_PAPER", "SYLLABUS", "VIDEO"
+  url          String
+  description  String?
+  departmentId String?
+  department   Department? @relation(fields: [departmentId], references: [id])
+  isPublic     Boolean     @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model WishlistItem {
+  userId    String
+  catalogId String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  catalog   BookCatalog @relation(fields: [catalogId], references: [id], onDelete: Cascade)
+  createdAt DateTime    @default(now())
+
+  @@id([userId, catalogId])
+}
+
+model Notification {
+  id          String              @id @default(cuid())
+  userId      String
+  user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type        NotificationType
+  channel     NotificationChannel @default(IN_APP)
+  title       String
+  message     String
+  isRead      Boolean             @default(false)
+  readAt      DateTime?
+  deliveredAt DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@index([userId, isRead])
+}
+
+model Announcement {
+  id          String    @id @default(cuid())
+  title       String
+  content     String
+  authorId    String
+  author      User      @relation(fields: [authorId], references: [id])
+  isPinned    Boolean   @default(false)
+  publishedAt DateTime  @default(now())
+  expiresAt   DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id])
+  action     String // e.g., "BOOK_ISSUED", "USER_SUSPENDED", "POLICY_UPDATED"
+  entityType String // e.g., "BookCopy", "User", "SystemSetting"
+  entityId   String?
+  ipAddress  String?
+  userAgent  String?
+  details    Json?
+
+  createdAt DateTime @default(now())
+
+  @@index([actorId])
+  @@index([action])
+  @@index([createdAt])
+}
+
+model SystemSetting {
+  key         String  @id
+  value       String
+  description String?
+  updatedAt   DateTime @updatedAt
+}
+
+model Holiday {
+  id          String   @id @default(cuid())
+  date        DateTime @unique
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
+}

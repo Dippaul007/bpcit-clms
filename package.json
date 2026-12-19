@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "bpcit-clms",
+  "version": "1.0.0",
+  "private": true,
+  "description": "College Library Management System for Bipradas Pal Chowdhury Institute of Technology",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:api": "npm --workspace=apps/api run dev",
+    "dev:web": "npm --workspace=apps/web run dev",
+    "build": "npm run build --workspaces --if-present",
+    "db:migrate": "npm --workspace=apps/api run db:migrate",
+    "db:seed": "npm --workspace=apps/api run db:seed",
+    "db:studio": "npm --workspace=apps/api run db:studio",
+    "test:api": "npm --workspace=apps/api run test"
+  }
+}

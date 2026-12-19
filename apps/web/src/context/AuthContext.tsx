@@ -1,0 +1,135 @@
+"use client";
+
+import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
+import { useRouter } from "next/navigation";
+import { apiFetch } from "@/lib/api";
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  fullName: string;
+  phone?: string;
+  profilePhotoUrl?: string;
+  role: { name: "STUDENT" | "FACULTY" | "LIBRARIAN" | "SUPER_ADMIN" } | string;
+  status: string;
+  studentProfile?: {
+    studentCode: string;
+    enrollmentNumber: string;
+    academicYear: string;
+    maxBorrowLimit: number;
+    department?: { code: string; name: string };
+    course?: { code: string; name: string };
+    semester?: { number: number; name: string };
+  };
+  librarianProfile?: {
+    employeeCode: string;
+    designation: string;
+    branch?: { code: string; name: string };
+  };
+}
+
+interface AuthContextValue {
+  user: AuthUser | null;
+  loading: boolean;
+  login: (email: string, password: string) => Promise<void>;
+  logout: () => Promise<void>;
+  getRoleName: () => string | null;
+}
+
+const AuthContext = createContext<AuthContextValue>({
+  user: null,
+  loading: true,
+  login: async () => {},
+  logout: async () => {},
+  getRoleName: () => null,
+});
+
+export function getPortalHome(role: string): string {
+  switch (role) {
+    case "SUPER_ADMIN":
+      return "/admin";
+    case "LIBRARIAN":
+      return "/librarian";
+    default:
+      return "/student";
+  }
+}
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [loading, setLoading] = useState(true);
+  const router = useRouter();
+
+  const loadUser = useCallback(async () => {
+    const token = sessionStorage.getItem("bpcit_access_token");
+    if (!token) {
+      setLoading(false);
+      return;
+    }
+    try {
+      const res = await apiFetch<AuthUser>("/auth/me");
+      setUser(res.data);
+    } catch {
+      sessionStorage.removeItem("bpcit_access_token");
+      sessionStorage.removeItem("bpcit_refresh_token");
+      setUser(null);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadUser();
+  }, [loadUser]);
+
+  const login = async (email: string, password: string) => {
+    const res = await apiFetch<{
+      accessToken: string;
+      refreshToken: string;
+      user: AuthUser;
+    }>("/auth/login", {
+      method: "POST",
+      skipAuth: true,
+      body: JSON.stringify({ email, password }),
+    });
+
+    sessionStorage.setItem("bpcit_access_token", res.data.accessToken);
+    sessionStorage.setItem("bpcit_refresh_token", res.data.refreshToken);
+    await loadUser();
+
+    const roleName =
+      typeof res.data.user.role === "string" ? res.data.user.role : res.data.user.role.name;
+    router.push(getPortalHome(roleName));
+  };
+
+  const logout = async () => {
+    const refreshToken = sessionStorage.getItem("bpcit_refresh_token");
+    if (refreshToken) {
+      try {
+        await apiFetch("/auth/logout", {
+          method: "POST",
+          body: JSON.stringify({ refreshToken }),
+        });
+      } catch {
+        // Proceed with client logout even if token already expired
+      }
+    }
+    sessionStorage.removeItem("bpcit_access_token");
+    sessionStorage.removeItem("bpcit_refresh_token");
+    setUser(null);
+    router.push("/login");
+  };
+
+  const getRoleName = () => {
+    if (!user) return null;
+    return typeof user.role === "string" ? user.role : user.role.name;
+  };
+
+  return (
+    <AuthContext.Provider value={{ user, loading, login, logout, getRoleName }}>
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export const useAuth = () => useContext(AuthContext);
