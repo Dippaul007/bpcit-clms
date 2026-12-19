@@ -11,6 +11,8 @@ COPY packages/shared ./packages/shared
 COPY apps/web ./apps/web
 
 RUN npm --workspace=packages/shared run build
+ARG NEXT_PUBLIC_API_URL
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 RUN npm --workspace=apps/web run build
 
 EXPOSE 3000
