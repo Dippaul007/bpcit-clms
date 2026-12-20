@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+export const loginRoleSchema = z.enum(["SUPER_ADMIN", "LIBRARIAN", "STUDENT"]);
+
 export const passwordRule = z
   .string()
   .min(8, "Password must be at least 8 characters")
@@ -25,6 +27,7 @@ export const registerStudentSchema = z.object({
 export const loginSchema = z.object({
   email: z.string().trim().email("Valid email is required").toLowerCase(),
   password: z.string().min(1, "Password is required"),
+  role: loginRoleSchema.optional(),
 });
 
 export const refreshTokenSchema = z.object({
@@ -45,6 +48,7 @@ export const changePasswordSchema = z.object({
   newPassword: passwordRule,
 });
 
+export type LoginRole = z.infer<typeof loginRoleSchema>;
 export type RegisterStudentInput = z.infer<typeof registerStudentSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type RefreshTokenInput = z.infer<typeof refreshTokenSchema>;

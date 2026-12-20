@@ -4,6 +4,8 @@ import React, { createContext, useContext, useEffect, useState, useCallback } fr
 import { useRouter } from "next/navigation";
 import { apiFetch } from "@/lib/api";
 
+type LoginRole = "STUDENT" | "FACULTY" | "LIBRARIAN" | "SUPER_ADMIN";
+
 export interface AuthUser {
   id: string;
   email: string;
@@ -31,7 +33,7 @@ export interface AuthUser {
 interface AuthContextValue {
   user: AuthUser | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string, role?: LoginRole) => Promise<void>;
   logout: () => Promise<void>;
   getRoleName: () => string | null;
 }
@@ -82,7 +84,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     loadUser();
   }, [loadUser]);
 
-  const login = async (email: string, password: string) => {
+  const login = async (email: string, password: string, role?: LoginRole) => {
     const res = await apiFetch<{
       accessToken: string;
       refreshToken: string;
@@ -90,7 +92,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }>("/auth/login", {
       method: "POST",
       skipAuth: true,
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email, password, ...(role ? { role } : {}) }),
     });
 
     sessionStorage.setItem("bpcit_access_token", res.data.accessToken);

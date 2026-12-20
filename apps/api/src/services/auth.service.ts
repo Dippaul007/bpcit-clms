@@ -104,7 +104,10 @@ export async function registerStudent(input: RegisterStudentInput, meta: Request
   return createdUser;
 }
 
-export async function login(input: LoginInput, meta: RequestMeta) {
+export async function login(
+  input: LoginInput & { role?: "SUPER_ADMIN" | "LIBRARIAN" | "STUDENT" },
+  meta: RequestMeta
+) {
   const user = await prisma.user.findUnique({
     where: { email: input.email },
     include: {
@@ -170,6 +173,32 @@ export async function login(input: LoginInput, meta: RequestMeta) {
   if (user.status === AccountStatus.DEACTIVATED) {
     throw ApiError.forbidden("Your account has been deactivated.");
   }
+
+  // Enforce selected role verification on the backend
+  if (input.role && user.role.name !== input.role) {
+    const roleLabels: Record<string, string> = {
+      SUPER_ADMIN: "Admin",
+      LIBRARIAN: "Librarian",
+      STUDENT: "Student",
+    };
+    const selectedLabel = roleLabels[input.role] ?? input.role;
+
+    await recordAuditLog({
+      actorId: user.id,
+      action: "LOGIN_ROLE_MISMATCH",
+      entityType: "User",
+      entityId: user.id,
+      ipAddress: meta.ipAddress,
+      userAgent: meta.userAgent,
+      details: { selectedRole: input.role, actualRole: user.role.name },
+    });
+
+    throw ApiError.forbidden(
+      `Role mismatch: this account is not registered as ${selectedLabel}. Please select the correct role and try again.`
+    );
+  }
+
+  // Create session + rotate/issue JWT pair
 
   // Create session + rotate/issue JWT pair
   const rawRefreshPlaceholder = generateRandomToken(32);
