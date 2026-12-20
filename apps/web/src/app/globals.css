@@ -1,15 +1,14 @@
-@import "tailwindcss";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
 body {
-  background-color: #f8fafc;
-  color: #0f172a;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  @apply bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
 }
 
-.dark body {
-  background-color: #020617;
-  color: #f1f5f9;
+/* Tell Android WebView to render native controls (dropdowns, scrollbars) dark in dark mode */
+html.dark {
+  color-scheme: dark;
 }
 
 /* Fix html5-qrcode scanner styling for Light & Dark mode */
@@ -18,24 +17,25 @@ body {
   border-radius: 0.75rem !important;
   padding: 1rem !important;
   overflow: hidden;
-  background-color: #ffffff;
+  background-color: #ffffff !important;
 }
 
-.dark #bpcit-camera-reader {
+html.dark #bpcit-camera-reader {
   border-color: #334155 !important;
   background-color: #0f172a !important;
   color: #e2e8f0 !important;
 }
 
-/* Invert black camera/info SVG icons in dark mode so they are clearly visible */
-.dark #bpcit-camera-reader img {
-  filter: invert(0.9) hue-rotate(180deg);
+/* Invert black camera/info SVG icons in dark mode */
+html.dark #bpcit-camera-reader img {
+  filter: invert(0.9) hue-rotate(180deg) !important;
 }
 
 /* Camera selector dropdown */
-#bpcit-camera-reader select {
-  display: inline-block;
-  max-width: 100%;
+#bpcit-camera-reader select,
+#html5-qrcode-select-camera {
+  display: inline-block !important;
+  max-width: 100% !important;
   margin: 0.5rem auto !important;
   padding: 0.5rem 0.75rem !important;
   border-radius: 0.5rem !important;
@@ -45,19 +45,24 @@ body {
   font-size: 0.875rem !important;
 }
 
-.dark #bpcit-camera-reader select {
+html.dark #bpcit-camera-reader select,
+html.dark #html5-qrcode-select-camera {
   border-color: #475569 !important;
   background-color: #1e293b !important;
   color: #f8fafc !important;
 }
 
-.dark #bpcit-camera-reader select option {
-  background-color: #1e293b;
-  color: #f8fafc;
+html.dark #bpcit-camera-reader select option,
+html.dark #html5-qrcode-select-camera option {
+  background-color: #1e293b !important;
+  color: #f8fafc !important;
 }
 
 /* Start / Stop Scanning buttons */
-#bpcit-camera-reader button {
+#bpcit-camera-reader button,
+#html5-qrcode-button-camera-start,
+#html5-qrcode-button-camera-stop,
+#html5-qrcode-button-camera-permission {
   margin: 0.5rem auto !important;
   padding: 0.5rem 1.25rem !important;
   border-radius: 0.5rem !important;
@@ -66,28 +71,24 @@ body {
   color: #ffffff !important;
   font-size: 0.875rem !important;
   font-weight: 600 !important;
-  cursor: pointer;
-}
-
-#bpcit-camera-reader button:hover {
-  background-color: #1e40af !important;
+  cursor: pointer !important;
 }
 
 /* Links ("Scan an Image File") */
 #bpcit-camera-reader a,
-#bpcit-camera-reader span#html5-qrcode-anchor-scan-type-change {
+#html5-qrcode-anchor-scan-type-change {
   color: #1e3a8a !important;
-  text-decoration: underline;
-  font-size: 0.875rem;
+  text-decoration: underline !important;
+  font-size: 0.875rem !important;
 }
 
-.dark #bpcit-camera-reader a,
-.dark #bpcit-camera-reader span#html5-qrcode-anchor-scan-type-change {
+html.dark #bpcit-camera-reader a,
+html.dark #html5-qrcode-anchor-scan-type-change {
   color: #60a5fa !important;
 }
 
 /* Status & helper text */
-.dark #bpcit-camera-reader span,
-.dark #bpcit-camera-reader div {
+html.dark #bpcit-camera-reader span,
+html.dark #bpcit-camera-reader div {
   color: #cbd5e1;
 }
