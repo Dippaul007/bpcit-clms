@@ -267,7 +267,7 @@ model StudentProfile {
   academicYear     String // e.g., "2026-2027"
   guardianPhone    String?
   address          String?
-  maxBorrowLimit   Int        @default(4)
+  maxBorrowLimit   Int        @default(6)
   approvedById     String?
   approvedAt       DateTime?
 

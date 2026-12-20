@@ -134,7 +134,7 @@ async function main() {
 
   // 5. System Settings (Configurable Policy Engine)
   const defaultSettings = [
-    { key: "student_max_borrow_limit", value: "4", description: "Default max books a student can borrow" },
+    { key: "student_max_borrow_limit", value: "6", description: "Default max books a student can borrow" },
     { key: "faculty_max_borrow_limit", value: "10", description: "Default max books a faculty member can borrow" },
     { key: "student_borrow_days", value: "14", description: "Loan duration in days for students" },
     { key: "faculty_borrow_days", value: "30", description: "Loan duration in days for faculty" },
@@ -212,7 +212,7 @@ async function main() {
             courseId: cstCourse.id,
             semesterId: sem5.id,
             academicYear: "2026-2027",
-            maxBorrowLimit: 4,
+            maxBorrowLimit: 6,
             approvedAt: new Date(),
           },
         },

@@ -14,7 +14,7 @@ export interface LibraryPolicies {
 }
 
 const DEFAULTS: LibraryPolicies = {
-  studentMaxBorrowLimit: 4,
+  studentMaxBorrowLimit: 6,
   facultyMaxBorrowLimit: 10,
   studentBorrowDays: 14,
   facultyBorrowDays: 30,
