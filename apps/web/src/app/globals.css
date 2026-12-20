@@ -5,3 +5,83 @@
 body {
   @apply bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
 }
+
+/* Fix html5-qrcode scanner styling for Light & Dark mode */
+#bpcit-camera-reader {
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 0.75rem !important;
+  padding: 1rem !important;
+  overflow: hidden;
+  background-color: #ffffff;
+}
+
+.dark #bpcit-camera-reader {
+  border-color: #334155 !important;
+  background-color: #0f172a !important;
+  color: #e2e8f0 !important;
+}
+
+/* Invert black camera/info SVG icons in dark mode so they are clearly visible */
+.dark #bpcit-camera-reader img {
+  filter: invert(0.9) hue-rotate(180deg);
+}
+
+/* Camera selector dropdown */
+#bpcit-camera-reader select {
+  display: inline-block;
+  max-width: 100%;
+  margin: 0.5rem auto !important;
+  padding: 0.5rem 0.75rem !important;
+  border-radius: 0.5rem !important;
+  border: 1px solid #cbd5e1 !important;
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+  font-size: 0.875rem !important;
+}
+
+.dark #bpcit-camera-reader select {
+  border-color: #475569 !important;
+  background-color: #1e293b !important;
+  color: #f8fafc !important;
+}
+
+.dark #bpcit-camera-reader select option {
+  background-color: #1e293b;
+  color: #f8fafc;
+}
+
+/* Start / Stop Scanning buttons */
+#bpcit-camera-reader button {
+  margin: 0.5rem auto !important;
+  padding: 0.5rem 1.25rem !important;
+  border-radius: 0.5rem !important;
+  border: none !important;
+  background-color: #1e3a8a !important;
+  color: #ffffff !important;
+  font-size: 0.875rem !important;
+  font-weight: 600 !important;
+  cursor: pointer;
+}
+
+#bpcit-camera-reader button:hover {
+  background-color: #1e40af !important;
+}
+
+/* Links ("Scan an Image File") */
+#bpcit-camera-reader a,
+#bpcit-camera-reader span#html5-qrcode-anchor-scan-type-change {
+  color: #1e3a8a !important;
+  text-decoration: underline;
+  font-size: 0.875rem;
+}
+
+.dark #bpcit-camera-reader a,
+.dark #bpcit-camera-reader span#html5-qrcode-anchor-scan-type-change {
+  color: #60a5fa !important;
+}
+
+/* Status & helper text */
+.dark #bpcit-camera-reader span,
+.dark #bpcit-camera-reader div {
+  color: #cbd5e1;
+}
