@@ -4,10 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { loginSchema, type LoginInput } from "@bpcit-clms/shared";
-
-type LoginRole = "SUPER_ADMIN" | "LIBRARIAN" | "STUDENT";
-
+import { loginSchema, type LoginInput, type LoginRole } from "@bpcit-clms/shared";
 import {
   Library,
   AlertCircle,
@@ -21,25 +18,29 @@ import { useAuth } from "@/context/AuthContext";
 const ROLE_OPTIONS: Array<{
   value: LoginRole;
   label: string;
+  fieldLabel: string;
   placeholder: string;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
   {
     value: "SUPER_ADMIN",
     label: "Admin",
+    fieldLabel: "College Email",
     placeholder: "admin@bpcit.ac.in",
     icon: ShieldCheck,
   },
   {
     value: "LIBRARIAN",
     label: "Librarian",
+    fieldLabel: "College Email",
     placeholder: "librarian@bpcit.ac.in",
     icon: BookOpen,
   },
   {
     value: "STUDENT",
     label: "Student",
-    placeholder: "student1@bpcit.ac.in",
+    fieldLabel: "College Email or Library Enrollment Number",
+    placeholder: "student1@bpcit.ac.in or CSE-2024-03-015",
     icon: GraduationCap,
   },
 ];
@@ -52,13 +53,19 @@ export default function LoginPage() {
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
+    defaultValues: {
+      role: "STUDENT",
+      identifier: "",
+    },
   });
 
   const handleRoleSelect = (role: LoginRole) => {
     setSelectedRole(role);
+    setValue("role", role, { shouldValidate: true });
     setServerError(null);
   };
 
@@ -67,8 +74,9 @@ export default function LoginPage() {
 
   const onSubmit = async (data: LoginInput) => {
     setServerError(null);
+    const identifier = (data.identifier || data.email || "").trim();
     try {
-      await login(data.email, data.password, selectedRole);
+      await login(identifier, data.password, selectedRole);
     } catch (err) {
       setServerError(err instanceof Error ? err.message : "Login failed");
     }
@@ -132,16 +140,19 @@ export default function LoginPage() {
 
           <div>
             <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-              College Email
+              {activeRoleOption.fieldLabel}
             </label>
             <input
-              type="email"
+              type="text"
+              autoComplete="username"
               placeholder={activeRoleOption.placeholder}
-              {...register("email")}
+              {...register("identifier")}
               className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-navy-700 focus:ring-2 focus:ring-navy-700/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             />
-            {errors.email && (
-              <p className="mt-1 text-xs text-red-600">{errors.email.message}</p>
+            {(errors.identifier || errors.email) && (
+              <p className="mt-1 text-xs text-red-600">
+                {errors.identifier?.message || errors.email?.message}
+              </p>
             )}
           </div>
 
@@ -151,6 +162,7 @@ export default function LoginPage() {
             </label>
             <input
               type="password"
+              autoComplete="current-password"
               placeholder="••••••••"
               {...register("password")}
               className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-navy-700 focus:ring-2 focus:ring-navy-700/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"

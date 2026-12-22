@@ -98,6 +98,8 @@ async function main() {
     { code: "ME", name: "Mechanical Engineering" },
     { code: "CE", name: "Civil Engineering" },
     { code: "ETCE", name: "Electronics & Telecommunication Engineering" },
+    { code: "CSE", name: "Computer Science and Engineering" },
+    { code: "ECE", name: "Electronics and Communication Engineering" },
   ];
 
   const departments: Record<string, { id: string }> = {};
@@ -201,7 +203,7 @@ async function main() {
         email: "student1@bpcit.ac.in",
         passwordHash: defaultPasswordHash,
         fullName: "Dip Paul",
-        phone: "+91-6290389680",
+        phone: "+91-9000000003",
         status: AccountStatus.ACTIVE,
         roleId: roles[RoleName.STUDENT].id,
         studentProfile: {
@@ -212,6 +214,8 @@ async function main() {
             courseId: cstCourse.id,
             semesterId: sem5.id,
             academicYear: "2026-2027",
+            studentBarcodeValue: "D242501001",
+            isEmailVerified: true,
             maxBorrowLimit: 6,
             approvedAt: new Date(),
           },
@@ -263,6 +267,8 @@ async function main() {
       publicationYear: 2019,
       language: "English",
       subject: "Database Management Systems",
+      semesters: [4, 5, 6],
+      keywords: ["DBMS", "SQL", "Database", "Transactions", "Silberschatz"],
       description: "Comprehensive textbook on relational databases, SQL, transactions, and storage.",
       pageCount: 1376,
       publisherId: publisher.id,

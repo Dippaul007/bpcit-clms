@@ -178,3 +178,130 @@ export async function getPrintableLabelsForCatalog(catalogId: string) {
     labels,
   };
 }
+
+/**
+ * Generates a real Code 128 barcode SVG for a student's permanent enrollment number.
+ * Encodes ONLY the enrollment number — never emails, passwords, or sensitive data.
+ */
+export function generateStudentBarcodeSvg(enrollmentNumber: string): string {
+  return bwipjs.toSVG({
+    bcid: "code128",
+    text: enrollmentNumber.trim().toUpperCase(),
+    scale: 2,
+    height: 12,
+    includetext: true,
+    textxalign: "center",
+    textsize: 9,
+  });
+}
+
+/**
+ * Identifies a student by scanning their library ID card Code 128 barcode
+ * (or entering their permanent enrollment number).
+ */
+export async function identifyStudentByScan(rawInput: string) {
+  const code = parseScannedCode(rawInput);
+
+  const profile = await prisma.studentProfile.findFirst({
+    where: {
+      OR: [
+        { enrollmentNumber: code },
+        { studentBarcodeValue: code },
+        { studentCode: code },
+      ],
+    },
+    include: {
+      user: {
+        select: {
+          id: true,
+          fullName: true,
+          email: true,
+          phone: true,
+          status: true,
+          profilePhotoUrl: true,
+          borrowTransactions: {
+            where: { status: { in: [BorrowStatus.ACTIVE, BorrowStatus.OVERDUE] } },
+            select: {
+              id: true,
+              receiptCode: true,
+              dueDate: true,
+              copy: {
+                select: {
+                  copyCode: true,
+                  catalog: { select: { title: true } },
+                },
+              },
+            },
+          },
+        },
+      },
+      department: { select: { id: true, code: true, name: true } },
+      course: { select: { id: true, code: true, name: true } },
+      semester: { select: { id: true, number: true, name: true } },
+    },
+  });
+
+  if (!profile) {
+    throw ApiError.notFound(`No student found matching enrollment barcode "${code}"`);
+  }
+
+  return {
+    studentId: profile.id,
+    userId: profile.user.id,
+    fullName: profile.user.fullName,
+    email: profile.user.email,
+    status: profile.user.status,
+    enrollmentNumber: profile.enrollmentNumber,
+    studentCode: profile.studentCode,
+    department: profile.department,
+    course: profile.course,
+    currentSemester: profile.semester,
+    admissionYear: profile.admissionYear,
+    admissionSemester: profile.admissionSemester,
+    classRollNumber: profile.classRollNumber,
+    maxBorrowLimit: profile.maxBorrowLimit,
+    activeBorrowCount: profile.user.borrowTransactions.length,
+    activeBorrows: profile.user.borrowTransactions,
+  };
+}
+
+/**
+ * Returns printable BPCIT Student Library ID Card data with a scannable Code 128 barcode.
+ */
+export async function getStudentIdCard(userIdOrStudentId: string) {
+  const profile = await prisma.studentProfile.findFirst({
+    where: {
+      OR: [{ userId: userIdOrStudentId }, { id: userIdOrStudentId }],
+    },
+    include: {
+      user: { select: { id: true, fullName: true, email: true, status: true } },
+      department: { select: { code: true, name: true } },
+      course: { select: { code: true, name: true } },
+      semester: { select: { number: true, name: true } },
+    },
+  });
+
+  if (!profile) {
+    throw ApiError.notFound("Student profile not found");
+  }
+
+  const barcodeValue = profile.studentBarcodeValue || profile.enrollmentNumber;
+
+  return {
+    institutionName: "Bipradas Pal Chowdhury Institute of Technology",
+    cardTitle: "BPCIT Central Library — Student ID Card",
+    studentId: profile.id,
+    userId: profile.user.id,
+    fullName: profile.user.fullName,
+    enrollmentNumber: profile.enrollmentNumber,
+    studentCode: profile.studentCode,
+    department: profile.department,
+    course: profile.course,
+    currentSemester: profile.semester,
+    admissionYear: profile.admissionYear,
+    admissionSemester: profile.admissionSemester,
+    classRollNumber: profile.classRollNumber,
+    academicYear: profile.academicYear,
+    barcodeSvg: generateStudentBarcodeSvg(barcodeValue),
+  };
+}

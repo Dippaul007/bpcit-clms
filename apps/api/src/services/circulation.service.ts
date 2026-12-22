@@ -70,6 +70,11 @@ export async function issueBook(input: IssueBookInput, issuerId: string) {
   if (!borrower) {
     throw ApiError.notFound(`No member found matching "${identifier}"`);
   }
+  if (borrower.studentProfile?.isArchived) {
+    throw ApiError.forbidden(
+      "This student has completed final library clearance and is archived (passed out). New borrowing is disabled."
+    );
+  }
   if (borrower.status !== AccountStatus.ACTIVE) {
     throw ApiError.forbidden(`Borrower account is ${borrower.status}`);
   }

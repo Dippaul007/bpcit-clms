@@ -93,6 +93,19 @@ enum NotificationType {
   ACCOUNT_STATUS
 }
 
+enum ClearanceStatus {
+  PENDING
+  CLEARED
+  CLEARED_WITH_EXCEPTION
+  REACTIVATED
+}
+
+enum ArchiveExportStatus {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
 enum NotificationChannel {
   IN_APP
   EMAIL
@@ -264,8 +277,17 @@ model StudentProfile {
   course           Course     @relation(fields: [courseId], references: [id])
   semesterId       String
   semester         Semester   @relation(fields: [semesterId], references: [id])
-  academicYear     String // e.g., "2026-2027"
-  guardianPhone    String?
+  academicYear        String // e.g., "2026-2027"
+  admissionYear       Int?
+  admissionSemester   Int? // Original admission semester (permanent, separate from current semesterId)
+  classRollNumber     String? // Class roll number kept separate from library enrollment number
+  studentBarcodeValue String? @unique // Permanent Code 128 value encoding ONLY enrollmentNumber
+  isEmailVerified     Boolean @default(true) // Existing students remain verified; new registrations require OTP
+  isArchived          Boolean @default(false) // True once student has passed out & completed library clearance
+  archivedAt          DateTime?
+  passingOutYear      Int? // Independent from actual clearanceDate
+  clearanceRecord     StudentClearanceRecord?
+  guardianPhone       String?
   address          String?
   maxBorrowLimit   Int        @default(6)
   approvedById     String?
@@ -277,6 +299,8 @@ model StudentProfile {
   @@index([studentCode])
   @@index([enrollmentNumber])
   @@index([departmentId])
+  @@index([isArchived])
+  @@index([passingOutYear])
 }
 
 model FacultyProfile {
@@ -416,6 +440,8 @@ model BookCatalog {
   publicationYear Int?
   language        String   @default("English")
   subject         String?
+  semesters       Int[]    @default([]) // Multi-semester classification (1 to 8) without duplicate catalog rows
+  keywords        String[] @default([]) // Search keywords for fast ranked discovery
   description     String?
   coverImageUrl   String?
   pageCount       Int?
@@ -442,6 +468,7 @@ model BookCatalog {
   @@index([isbn10])
   @@index([isbn13])
   @@index([departmentId])
+  @@index([subject])
   @@index([deletedAt])
 }
 
@@ -507,6 +534,31 @@ model CatalogIdSequence {
 model CopyIdSequence {
   year       Int @id
   lastNumber Int @default(0)
+}
+
+// Atomic department-wise physical copy ID sequence (e.g., CSE000001, CE000001, ME000001)
+model DepartmentCopySequence {
+  departmentCode String @id
+  lastNumber     Int    @default(0)
+}
+
+// Hashed, single-use Email OTP verification for new student registrations
+model EmailOtpVerification {
+  id          String    @id @default(cuid())
+  email       String
+  purpose     String    @default("STUDENT_REGISTRATION")
+  otpHash     String
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(5)
+  expiresAt   DateTime
+  lastSentAt  DateTime  @default(now())
+  consumedAt  DateTime?
+  pendingData Json?
+  ipAddress   String?
+  createdAt   DateTime  @default(now())
+
+  @@index([email, purpose])
+  @@index([expiresAt])
 }
 
 model AcquisitionRecord {
@@ -746,4 +798,65 @@ model Holiday {
   name        String
   description String?
   createdAt   DateTime @default(now())
+}
+
+// ==============================================================================
+// PART 2: STUDENT GRADUATION, FINAL CLEARANCE & YEAR-WISE ARCHIVES
+// ==============================================================================
+
+model StudentClearanceRecord {
+  id                  String          @id @default(cuid())
+  studentProfileId    String          @unique
+  studentProfile      StudentProfile  @relation(fields: [studentProfileId], references: [id])
+  enrollmentNumber    String          @unique
+  studentName         String
+  collegeRollNumber   String?
+  departmentCode      String
+  departmentName      String
+  admissionYear       Int?
+  admissionSemester   Int?
+  finalSemester       Int?
+  batch               String?
+  passingOutYear      Int // Academic year student passed out (independent from clearanceDate)
+  clearanceDate       DateTime // Official date library completed clearance
+  status              ClearanceStatus @default(CLEARED)
+  totalBooksBorrowed  Int             @default(0)
+  allBooksReturned    Boolean         @default(true)
+  outstandingDuesStatus String        @default("NIL")
+  outstandingFinesInr Decimal         @default(0) @db.Decimal(10, 2)
+  exceptionApproved   Boolean         @default(false)
+  exceptionReason     String?
+  approvedById        String
+  approvedByName      String
+  remarks             String?
+  reactivatedAt       DateTime?
+  reactivatedById     String?
+  reactivationReason  String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([passingOutYear])
+  @@index([clearanceDate])
+  @@index([departmentCode])
+  @@index([status])
+}
+
+model YearlyClearanceArchive {
+  id             String              @id @default(cuid())
+  passingOutYear Int                 @unique
+  fileName       String // e.g., "Library_Clearance_2026.xlsx"
+  status         ArchiveExportStatus @default(PENDING)
+  rowCount       Int                 @default(0)
+  fileSizeBytes  Int                 @default(0)
+  sha256Checksum String?
+  fileContent    Bytes? // Authoritative stored Excel binary (safe for ephemeral hosting like Railway)
+  errorMessage   String?
+  generatedById  String?
+  generatedAt    DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
 }

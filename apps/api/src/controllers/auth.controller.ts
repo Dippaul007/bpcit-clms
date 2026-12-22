@@ -10,11 +10,44 @@ function getMeta(req: Request) {
 
 export async function registerStudentHandler(req: Request, res: Response, next: NextFunction) {
   try {
-    const user = await authService.registerStudent(req.body, getMeta(req));
+    const result = await authService.initiateStudentRegistration(req.body, getMeta(req));
+    res.status(200).json({
+      success: true,
+      message: "A 6-digit verification OTP has been sent to your college email address.",
+      data: result,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function verifyRegistrationOtpHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    const user = await authService.verifyStudentRegistrationOtp(
+      req.body.email,
+      req.body.otp,
+      getMeta(req)
+    );
     res.status(201).json({
       success: true,
-      message: "Registration submitted. Your account is pending approval by the library administrator.",
+      message: "Email verified successfully. Your permanent library enrollment number has been generated.",
       data: user,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function resendRegistrationOtpHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    const result = await authService.resendStudentRegistrationOtp(
+      req.body.email,
+      getMeta(req)
+    );
+    res.status(200).json({
+      success: true,
+      message: "A new verification OTP has been sent to your college email address.",
+      data: result,
     });
   } catch (err) {
     next(err);

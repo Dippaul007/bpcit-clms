@@ -21,6 +21,7 @@ import { notificationRouter } from "./routes/notification.routes";
 import { announcementRouter } from "./routes/announcement.routes";
 import { analyticsRouter } from "./routes/analytics.routes";
 import { settingsRouter } from "./routes/settings.routes";
+import { clearanceRouter } from "./routes/clearance.routes";
 
 export const app = express();
 
@@ -69,6 +70,7 @@ app.use("/api/v1/notifications", notificationRouter);
 app.use("/api/v1/announcements", announcementRouter);
 app.use("/api/v1/analytics", analyticsRouter);
 app.use("/api/v1/settings", settingsRouter);
+app.use("/api/v1/clearance", clearanceRouter);
 
 app.use((_req: Request, res: Response) => {
   res.status(404).json({

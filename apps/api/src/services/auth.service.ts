@@ -16,6 +16,15 @@ import {
   verifyRefreshToken,
 } from "../utils/jwt";
 import { recordAuditLog } from "./audit.service";
+import { generateStudentEnrollmentNumber } from "./idGenerator.service";
+import {
+  issueRegistrationOtp,
+  refreshPendingRegistrationOtp,
+  verifyAndConsumeRegistrationOtp,
+  OTP_EXPIRY_MINUTES,
+  OTP_RESEND_COOLDOWN_SECONDS,
+} from "./otp.service";
+import { sendRegistrationOtpEmail } from "./email.service";
 
 const MAX_FAILED_LOGIN_ATTEMPTS = 5;
 const LOCKOUT_DURATION_MS = 15 * 60 * 1000; // 15 minutes
@@ -64,7 +73,7 @@ export async function registerStudent(input: RegisterStudentInput, meta: Request
         studentProfile: {
           create: {
             studentCode,
-            enrollmentNumber: input.enrollmentNumber,
+            enrollmentNumber: input.enrollmentNumber ?? "",
             departmentId: input.departmentId,
             courseId: input.courseId,
             semesterId: input.semesterId,
@@ -104,19 +113,256 @@ export async function registerStudent(input: RegisterStudentInput, meta: Request
   return createdUser;
 }
 
-export async function login(
-  input: LoginInput & { role?: "SUPER_ADMIN" | "LIBRARIAN" | "STUDENT" },
+/**
+ * Step 1 of OTP-verified student registration:
+ * Validates input, stores a hashed pending registration OTP (never exposing OTP),
+ * and sends a college-branded verification email.
+ */
+export async function initiateStudentRegistration(
+  input: RegisterStudentInput,
   meta: RequestMeta
 ) {
-  const user = await prisma.user.findUnique({
-    where: { email: input.email },
-    include: {
-      role: true,
-      studentProfile: true,
-      librarianProfile: true,
-      facultyProfile: true,
+  const email = input.email.trim().toLowerCase();
+  const existingUser = await prisma.user.findUnique({ where: { email } });
+  if (existingUser) {
+    throw ApiError.conflict("An account with this email already exists");
+  }
+
+  const department = await prisma.department.findUnique({
+    where: { id: input.departmentId },
+  });
+  if (!department) {
+    throw ApiError.badRequest("Selected department was not found.");
+  }
+
+  const passwordHash = await bcrypt.hash(input.password, 12);
+  const admissionYear = input.admissionYear ?? new Date().getFullYear();
+  const admissionSemester = input.admissionSemester ?? 1;
+  const classRollNumber = input.classRollNumber?.trim() || "001";
+
+  const generatedEnrollment =
+    input.enrollmentNumber?.trim().toUpperCase() ||
+    generateStudentEnrollmentNumber(
+      department.code,
+      admissionYear,
+      admissionSemester,
+      classRollNumber
+    );
+
+  const existingEnrollment = await prisma.studentProfile.findUnique({
+    where: { enrollmentNumber: generatedEnrollment },
+  });
+  if (existingEnrollment) {
+    throw ApiError.conflict(
+      "A student with this enrollment number is already registered"
+    );
+  }
+
+  const pendingData = {
+    email,
+    passwordHash,
+    fullName: input.fullName.trim(),
+    phone: input.phone?.trim() || null,
+    departmentId: input.departmentId,
+    departmentCode: department.code,
+    courseId: input.courseId,
+    semesterId: input.semesterId,
+    academicYear: input.academicYear,
+    admissionYear,
+    admissionSemester,
+    classRollNumber,
+    enrollmentNumber: generatedEnrollment,
+    guardianPhone: input.guardianPhone?.trim() || null,
+    address: input.address?.trim() || null,
+  };
+
+  const { otp, expiresAt } = await issueRegistrationOtp({
+    email,
+    pendingData,
+    ipAddress: meta.ipAddress,
+  });
+
+  await sendRegistrationOtpEmail({
+    to: email,
+    fullName: pendingData.fullName,
+    otp,
+    expiresInMinutes: OTP_EXPIRY_MINUTES,
+  });
+
+  await recordAuditLog({
+    action: "REGISTRATION_OTP_SENT",
+    entityType: "EmailOtpVerification",
+    ipAddress: meta.ipAddress,
+    userAgent: meta.userAgent,
+    details: { email, departmentCode: department.code },
+  });
+
+  return {
+    email,
+    otpRequired: true,
+    expiresAt: expiresAt.toISOString(),
+    resendCooldownSeconds: OTP_RESEND_COOLDOWN_SECONDS,
+  };
+}
+
+/**
+ * Step 2 of OTP-verified student registration:
+ * Verifies the 6-digit OTP atomically, creates the student account,
+ * assigns the permanent enrollment number and barcode value, and consumes the OTP.
+ */
+export async function verifyStudentRegistrationOtp(
+  email: string,
+  otp: string,
+  meta: RequestMeta
+) {
+  const otpRecord = await verifyAndConsumeRegistrationOtp(email, otp);
+  const pending = otpRecord.pendingData as {
+    email: string;
+    passwordHash: string;
+    fullName: string;
+    phone: string | null;
+    departmentId: string;
+    courseId: string;
+    semesterId: string;
+    academicYear: string;
+    admissionYear: number;
+    admissionSemester: number;
+    classRollNumber: string;
+    enrollmentNumber: string;
+    guardianPhone: string | null;
+    address: string | null;
+  };
+
+  if (!pending) {
+    throw ApiError.badRequest("Registration payload missing. Please start registration again.");
+  }
+
+  const studentRole = await prisma.role.findUnique({
+    where: { name: RoleName.STUDENT },
+  });
+  if (!studentRole) {
+    throw new Error("STUDENT role is missing. Please run database seed.");
+  }
+
+  const year = new Date().getFullYear();
+
+  const createdUser = await prisma.$transaction(async (tx) => {
+    const count = await tx.studentProfile.count();
+    const studentCode = `${env.INSTITUTION_CODE}-STU-${year}-${String(count + 1).padStart(4, "0")}`;
+
+    return tx.user.create({
+      data: {
+        email: pending.email,
+        passwordHash: pending.passwordHash,
+        fullName: pending.fullName,
+        phone: pending.phone,
+        status: AccountStatus.PENDING_APPROVAL,
+        roleId: studentRole.id,
+        studentProfile: {
+          create: {
+            studentCode,
+            enrollmentNumber: pending.enrollmentNumber,
+            studentBarcodeValue: pending.enrollmentNumber,
+            admissionYear: pending.admissionYear,
+            admissionSemester: pending.admissionSemester,
+            classRollNumber: pending.classRollNumber,
+            isEmailVerified: true,
+            departmentId: pending.departmentId,
+            courseId: pending.courseId,
+            semesterId: pending.semesterId,
+            academicYear: pending.academicYear,
+            guardianPhone: pending.guardianPhone,
+            address: pending.address,
+          },
+        },
+      },
+      select: {
+        id: true,
+        email: true,
+        fullName: true,
+        status: true,
+        studentProfile: {
+          select: {
+            studentCode: true,
+            enrollmentNumber: true,
+            studentBarcodeValue: true,
+            admissionYear: true,
+            admissionSemester: true,
+            classRollNumber: true,
+          },
+        },
+      },
+    });
+  });
+
+  await recordAuditLog({
+    actorId: createdUser.id,
+    action: "STUDENT_REGISTERED_OTP_VERIFIED",
+    entityType: "User",
+    entityId: createdUser.id,
+    ipAddress: meta.ipAddress,
+    userAgent: meta.userAgent,
+    details: {
+      email: createdUser.email,
+      enrollmentNumber: createdUser.studentProfile?.enrollmentNumber,
     },
   });
+
+  return createdUser;
+}
+
+export async function resendStudentRegistrationOtp(email: string, meta: RequestMeta) {
+  const { otp, expiresAt, fullName } = await refreshPendingRegistrationOtp(
+    email,
+    meta.ipAddress
+  );
+
+  await sendRegistrationOtpEmail({
+    to: email.trim().toLowerCase(),
+    fullName,
+    otp,
+    expiresInMinutes: OTP_EXPIRY_MINUTES,
+  });
+
+  return {
+    email: email.trim().toLowerCase(),
+    expiresAt: expiresAt.toISOString(),
+    resendCooldownSeconds: OTP_RESEND_COOLDOWN_SECONDS,
+  };
+}
+
+export async function login(input: LoginInput, meta: RequestMeta) {
+  const rawIdentifier = (input.identifier || input.email || "").trim();
+  const isEmail = rawIdentifier.includes("@");
+
+  let user = null;
+  if (isEmail) {
+    user = await prisma.user.findUnique({
+      where: { email: rawIdentifier.toLowerCase() },
+      include: {
+        role: true,
+        studentProfile: true,
+        librarianProfile: true,
+        facultyProfile: true,
+      },
+    });
+  } else {
+    // Allow students to log in with their permanent library enrollment number
+    const profile = await prisma.studentProfile.findUnique({
+      where: { enrollmentNumber: rawIdentifier.toUpperCase() },
+      include: {
+        user: {
+          include: {
+            role: true,
+            studentProfile: true,
+            librarianProfile: true,
+            facultyProfile: true,
+          },
+        },
+      },
+    });
+    user = profile?.user ?? null;
+  }
 
   if (!user || user.deletedAt) {
     await recordAuditLog({
@@ -124,9 +370,9 @@ export async function login(
       entityType: "User",
       ipAddress: meta.ipAddress,
       userAgent: meta.userAgent,
-      details: { email: input.email, reason: "User not found" },
+      details: { identifierType: isEmail ? "email" : "enrollmentNumber", reason: "User not found" },
     });
-    throw ApiError.unauthorized("Invalid email or password");
+    throw ApiError.unauthorized("Invalid credentials");
   }
 
   // Check brute-force lockout
@@ -160,7 +406,7 @@ export async function login(
       details: { failedAttempts: nextAttempts },
     });
 
-    throw ApiError.unauthorized("Invalid email or password");
+    throw ApiError.unauthorized("Invalid credentials");
   }
 
   // Account status enforcement
@@ -169,6 +415,11 @@ export async function login(
   }
   if (user.status === AccountStatus.SUSPENDED) {
     throw ApiError.forbidden("Your account has been suspended. Please contact the Chief Librarian.");
+  }
+  if (user.studentProfile?.isArchived) {
+    throw ApiError.forbidden(
+      "Your library account has been archived following final clearance. Please contact the BPCIT Central Library for historical records."
+    );
   }
   if (user.status === AccountStatus.DEACTIVATED) {
     throw ApiError.forbidden("Your account has been deactivated.");
@@ -197,8 +448,6 @@ export async function login(
       `Role mismatch: this account is not registered as ${selectedLabel}. Please select the correct role and try again.`
     );
   }
-
-  // Create session + rotate/issue JWT pair
 
   // Create session + rotate/issue JWT pair
   const rawRefreshPlaceholder = generateRandomToken(32);

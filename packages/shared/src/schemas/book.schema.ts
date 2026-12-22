@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BookCondition, CopyStatus } from "../index";
+import { BookCondition, CopyStatus } from "../enums";
 
 export const createBookCatalogSchema = z.object({
   title: z.string().trim().min(1, "Book title is required").max(250),
@@ -15,9 +15,11 @@ export const createBookCatalogSchema = z.object({
   publisherId: z.string().optional(),
   departmentId: z.string().optional(),
   defaultShelfId: z.string().optional(),
+  // Multi-semester support (Semester 1 through 8) without duplicating catalog records
+  semesters: z.array(z.coerce.number().int().min(1).max(8)).default([]),
+  keywords: z.array(z.string().trim().min(1).max(60)).default([]),
   authorIds: z.array(z.string()).min(1, "At least one author is required"),
   categoryIds: z.array(z.string()).default([]),
-  // Optional initial physical copies created atomically with the catalog entry
   initialCopies: z
     .object({
       quantity: z.coerce.number().int().min(0).max(100).default(1),

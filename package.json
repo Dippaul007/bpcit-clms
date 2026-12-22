@@ -16,5 +16,13 @@
     "db:seed": "npm --workspace=apps/api run db:seed",
     "db:studio": "npm --workspace=apps/api run db:studio",
     "test:api": "npm --workspace=apps/api run test"
+  },
+  "overrides": {
+    "@types/express": "4.17.21",
+    "@types/express-serve-static-core": "4.17.43"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/express-serve-static-core": "^4.17.43"
   }
 }

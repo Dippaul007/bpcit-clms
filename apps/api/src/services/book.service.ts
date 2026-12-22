@@ -7,17 +7,18 @@ import type {
 } from "@bpcit-clms/shared";
 import { prisma } from "../config/prisma";
 import { ApiError } from "../utils/apiError";
-import { generateCatalogCode, generateCopyCodes } from "./idGenerator.service";
+import { generateCatalogCode, generateCopyCodes, generateDepartmentCopyCodes } from "./idGenerator.service";
 import { recordAuditLog } from "./audit.service";
 
 export interface BookSearchQuery {
   q?: string;
   departmentId?: string;
   categoryId?: string;
+  semester?: number;
   availableOnly?: boolean;
   page?: number;
   limit?: number;
-  sortBy?: "title" | "newest" | "publicationYear";
+  sortBy?: "title" | "newest" | "publicationYear" | "relevance";
 }
 
 export async function searchBooks(query: BookSearchQuery) {
@@ -28,6 +29,7 @@ export async function searchBooks(query: BookSearchQuery) {
   const where: Prisma.BookCatalogWhereInput = {
     deletedAt: null,
     ...(query.departmentId ? { departmentId: query.departmentId } : {}),
+    ...(query.semester ? { semesters: { has: query.semester } } : {}),
     ...(query.categoryId
       ? { categories: { some: { categoryId: query.categoryId } } }
       : {}),
@@ -46,6 +48,9 @@ export async function searchBooks(query: BookSearchQuery) {
       { catalogCode: { contains: term, mode: "insensitive" } },
       { authors: { some: { author: { name: { contains: term, mode: "insensitive" } } } } },
       { publisher: { name: { contains: term, mode: "insensitive" } } },
+      { department: { code: { contains: term, mode: "insensitive" } } },
+      { department: { name: { contains: term, mode: "insensitive" } } },
+      { keywords: { has: term } },
       { copies: { some: { copyCode: { contains: term, mode: "insensitive" } } } },
       { copies: { some: { barcodeValue: { contains: term, mode: "insensitive" } } } },
     ];
@@ -163,6 +168,8 @@ export async function createBookCatalog(input: CreateBookCatalogInput, actorId: 
         publicationYear: input.publicationYear,
         language: input.language,
         subject: input.subject,
+        semesters: input.semesters ?? [],
+        keywords: input.keywords ?? [],
         description: input.description,
         pageCount: input.pageCount,
         publisherId: input.publisherId || null,
@@ -181,7 +188,18 @@ export async function createBookCatalog(input: CreateBookCatalogInput, actorId: 
     });
 
     if (input.initialCopies && input.initialCopies.quantity > 0) {
-      const codes = await generateCopyCodes(tx, input.initialCopies.quantity);
+      let codes: string[];
+      if (input.departmentId) {
+        const dept = await tx.department.findUnique({
+          where: { id: input.departmentId },
+          select: { code: true },
+        });
+        codes = dept
+          ? await generateDepartmentCopyCodes(tx, dept.code, input.initialCopies.quantity)
+          : await generateCopyCodes(tx, input.initialCopies.quantity);
+      } else {
+        codes = await generateCopyCodes(tx, input.initialCopies.quantity);
+      }
       for (const copyCode of codes) {
         await tx.bookCopy.create({
           data: {
@@ -235,6 +253,8 @@ export async function updateBookCatalog(
         publicationYear: input.publicationYear,
         language: input.language,
         subject: input.subject,
+        semesters: input.semesters ?? [],
+        keywords: input.keywords ?? [],
         description: input.description,
         pageCount: input.pageCount,
         publisherId: input.publisherId,
@@ -282,11 +302,14 @@ export async function addCopiesToCatalog(
 ) {
   const book = await prisma.bookCatalog.findFirst({
     where: { id: catalogId, deletedAt: null },
+    include: { department: { select: { code: true } } },
   });
   if (!book) throw ApiError.notFound("Book catalog record not found");
 
   const createdCopies = await prisma.$transaction(async (tx) => {
-    const codes = await generateCopyCodes(tx, input.quantity);
+    const codes = book.department?.code
+      ? await generateDepartmentCopyCodes(tx, book.department.code, input.quantity)
+      : await generateCopyCodes(tx, input.quantity);
     const copies = [];
     for (const copyCode of codes) {
       const copy = await tx.bookCopy.create({
@@ -404,4 +427,50 @@ export async function softDeleteBookCatalog(catalogId: string, actorId: string) 
     entityType: "BookCatalog",
     entityId: catalogId,
   });
+}
+
+/**
+ * Instant search suggestions (Amazon/Flipkart-style) across titles, authors, subjects, and copy IDs.
+ */
+export async function suggestBooks(rawQuery: string, limit = 8) {
+  const q = rawQuery.trim();
+  if (q.length < 2) return [];
+
+  const books = await prisma.bookCatalog.findMany({
+    where: {
+      deletedAt: null,
+      OR: [
+        { title: { contains: q, mode: "insensitive" } },
+        { subject: { contains: q, mode: "insensitive" } },
+        { isbn13: { contains: q, mode: "insensitive" } },
+        { authors: { some: { author: { name: { contains: q, mode: "insensitive" } } } } },
+        { copies: { some: { copyCode: { contains: q, mode: "insensitive" } } } },
+      ],
+    },
+    take: Math.min(12, Math.max(1, limit)),
+    select: {
+      id: true,
+      catalogCode: true,
+      title: true,
+      subject: true,
+      semesters: true,
+      department: { select: { code: true, name: true } },
+      authors: { include: { author: { select: { name: true } } } },
+      copies: {
+        where: { retiredAt: null, status: CopyStatus.AVAILABLE },
+        select: { id: true },
+      },
+    },
+  });
+
+  return books.map((b) => ({
+    id: b.id,
+    catalogCode: b.catalogCode,
+    title: b.title,
+    subject: b.subject,
+    semesters: b.semesters,
+    department: b.department,
+    authors: b.authors.map((a) => a.author.name),
+    availableCopies: b.copies.length,
+  }));
 }

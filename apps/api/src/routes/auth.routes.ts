@@ -1,6 +1,8 @@
 import { Router } from "express";
 import {
   registerStudentSchema,
+  verifyRegistrationOtpSchema,
+  resendRegistrationOtpSchema,
   loginSchema,
   refreshTokenSchema,
   forgotPasswordSchema,
@@ -19,6 +21,20 @@ authRouter.post(
   authRateLimiter,
   validateBody(registerStudentSchema),
   authController.registerStudentHandler
+);
+
+authRouter.post(
+  "/register/verify-otp",
+  authRateLimiter,
+  validateBody(verifyRegistrationOtpSchema),
+  authController.verifyRegistrationOtpHandler
+);
+
+authRouter.post(
+  "/register/resend-otp",
+  authRateLimiter,
+  validateBody(resendRegistrationOtpSchema),
+  authController.resendRegistrationOtpHandler
 );
 
 authRouter.post(

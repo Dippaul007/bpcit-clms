@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { BookOpen, Clock, AlertTriangle, IndianRupee, BookmarkCheck, Megaphone } from "lucide-react";
+import { BookOpen, Clock, AlertTriangle, IndianRupee, BookmarkCheck, Megaphone, IdCard } from "lucide-react";
 import { PortalLayout } from "@/components/PortalLayout";
+import { StudentIdCard } from "@/components/StudentIdCard";
 import { useAuth } from "@/context/AuthContext";
 import { apiFetch } from "@/lib/api";
 
@@ -33,6 +34,7 @@ export default function StudentDashboardPage() {
   const { user } = useAuth();
   const [data, setData] = useState<StudentDashboardData | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [showIdCard, setShowIdCard] = useState(false);
 
   useEffect(() => {
     apiFetch<StudentDashboardData>("/dashboard/student")
@@ -49,25 +51,44 @@ export default function StudentDashboardPage() {
         <div className="rounded-xl bg-gradient-to-r from-navy-900 to-navy-700 p-6 text-white shadow-sm">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div>
-              <h2 className="text-xl font-bold">Welcome, {user?.fullName}</h2>
+              <h2 className="text-xl font-bold">{user?.fullName}</h2>
               {sp && (
-                <p className="mt-1 text-sm text-blue-100">
-                  ID: <span className="font-mono font-semibold">{sp.studentCode}</span> • Enrollment:{" "}
-                  <span className="font-mono">{sp.enrollmentNumber}</span> •{" "}
-                  {sp.department?.name} ({sp.semester?.name}, {sp.academicYear})
-                </p>
+                <>
+                  <p className="mt-0.5 font-mono text-sm font-semibold tracking-wide text-blue-100">
+                    {sp.enrollmentNumber}
+                  </p>
+                  <p className="mt-1 text-xs text-blue-100/90">
+                    {sp.department?.name} • {sp.semester?.name} ({sp.academicYear})
+                  </p>
+                </>
               )}
             </div>
             {sp && (
-              <div className="rounded-lg bg-white/10 px-4 py-2 text-right backdrop-blur-sm">
-                <p className="text-xs text-blue-200">Borrow Limit</p>
-                <p className="text-lg font-bold">
-                  {data?.borrowedCount ?? 0} / {sp.maxBorrowLimit} Books
-                </p>
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setShowIdCard((prev) => !prev)}
+                  className="inline-flex items-center gap-2 rounded-lg border border-white/25 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-white/20"
+                >
+                  <IdCard className="h-4 w-4" />
+                  {showIdCard ? "Hide Library ID Card" : "View Library ID Card"}
+                </button>
+                <div className="rounded-lg bg-white/10 px-4 py-2 text-right backdrop-blur-sm">
+                  <p className="text-xs text-blue-200">Borrow Limit</p>
+                  <p className="text-lg font-bold">
+                    {data?.borrowedCount ?? 0} / {sp.maxBorrowLimit} Books
+                  </p>
+                </div>
               </div>
             )}
           </div>
         </div>
+
+        {showIdCard && sp && (
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900/60">
+            <StudentIdCard studentId="me" />
+          </div>
+        )}
 
         {error && (
           <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">

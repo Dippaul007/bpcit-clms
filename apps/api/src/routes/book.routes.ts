@@ -20,10 +20,11 @@ bookRouter.get("/", async (req: Request, res: Response, next: NextFunction) => {
       q: req.query.q as string | undefined,
       departmentId: req.query.departmentId as string | undefined,
       categoryId: req.query.categoryId as string | undefined,
+      semester: req.query.semester ? Number(req.query.semester) : undefined,
       availableOnly: req.query.availableOnly === "true",
       page: req.query.page ? Number(req.query.page) : 1,
       limit: req.query.limit ? Number(req.query.limit) : 12,
-      sortBy: req.query.sortBy as "title" | "newest" | "publicationYear" | undefined,
+      sortBy: req.query.sortBy as "title" | "newest" | "publicationYear" | "relevance" | undefined,
     });
 
     res.status(200).json({
@@ -31,6 +32,22 @@ bookRouter.get("/", async (req: Request, res: Response, next: NextFunction) => {
       message: "Books retrieved",
       data: result.items,
       meta: result.meta,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Instant search suggestions (must be registered before /:id)
+bookRouter.get("/suggest", async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const q = (req.query.q as string) || "";
+    const limit = req.query.limit ? Number(req.query.limit) : 8;
+    const suggestions = await bookService.suggestBooks(q, limit);
+    res.status(200).json({
+      success: true,
+      message: "Search suggestions retrieved",
+      data: suggestions,
     });
   } catch (err) {
     next(err);

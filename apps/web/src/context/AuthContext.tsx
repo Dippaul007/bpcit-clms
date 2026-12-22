@@ -2,9 +2,8 @@
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import type { LoginRole } from "@bpcit-clms/shared";
 import { apiFetch } from "@/lib/api";
-
-type LoginRole = "STUDENT" | "FACULTY" | "LIBRARIAN" | "SUPER_ADMIN";
 
 export interface AuthUser {
   id: string;
@@ -18,6 +17,10 @@ export interface AuthUser {
     studentCode: string;
     enrollmentNumber: string;
     academicYear: string;
+    admissionYear?: number | null;
+    admissionSemester?: number | null;
+    classRollNumber?: string | null;
+    studentBarcodeValue?: string | null;
     maxBorrowLimit: number;
     department?: { code: string; name: string };
     course?: { code: string; name: string };
@@ -33,7 +36,7 @@ export interface AuthUser {
 interface AuthContextValue {
   user: AuthUser | null;
   loading: boolean;
-  login: (email: string, password: string, role?: LoginRole) => Promise<void>;
+  login: (identifier: string, password: string, role?: LoginRole) => Promise<void>;
   logout: () => Promise<void>;
   getRoleName: () => string | null;
 }
@@ -84,7 +87,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     loadUser();
   }, [loadUser]);
 
-  const login = async (email: string, password: string, role?: LoginRole) => {
+  const login = async (identifier: string, password: string, role?: LoginRole) => {
+    const trimmed = identifier.trim();
     const res = await apiFetch<{
       accessToken: string;
       refreshToken: string;
@@ -92,7 +96,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }>("/auth/login", {
       method: "POST",
       skipAuth: true,
-      body: JSON.stringify({ email, password, ...(role ? { role } : {}) }),
+      body: JSON.stringify({
+        identifier: trimmed,
+        ...(trimmed.includes("@") ? { email: trimmed } : {}),
+        password,
+        ...(role ? { role } : {}),
+      }),
     });
 
     sessionStorage.setItem("bpcit_access_token", res.data.accessToken);
