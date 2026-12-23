@@ -21,6 +21,7 @@ academicRouter.get("/structure", async (_req: Request, res: Response, next: Next
       },
     });
 
+    res.setHeader("Cache-Control", "public, max-age=300, stale-while-revalidate=600");
     res.status(200).json({
       success: true,
       message: "Academic structure retrieved",

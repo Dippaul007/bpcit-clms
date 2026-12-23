@@ -216,7 +216,7 @@ userRouter.patch(
         throw ApiError.notFound("User not found");
       }
 
-      const passwordHash = await bcrypt.hash(req.body.newPassword, 12);
+      const passwordHash = await bcrypt.hash(req.body.newPassword, 10);
 
       await prisma.$transaction([
         prisma.user.update({

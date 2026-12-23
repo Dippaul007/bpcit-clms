@@ -1,4 +1,6 @@
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api/v1";
+const CACHEABLE_GET_PATHS = new Set(["/academic/structure", "/metadata/all"]);
+const responseCache = new Map<string, { expiresAt: number; payload: unknown }>();
 
 interface ApiRequestOptions extends RequestInit {
   skipAuth?: boolean;
@@ -8,6 +10,15 @@ export async function apiFetch<T>(
   endpoint: string,
   options: ApiRequestOptions = {}
 ): Promise<{ success: boolean; message: string; data: T }> {
+  const method = (options.method || "GET").toUpperCase();
+  const isCacheableGet = method === "GET" && CACHEABLE_GET_PATHS.has(endpoint);
+  if (isCacheableGet) {
+    const cached = responseCache.get(endpoint);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.payload as { success: boolean; message: string; data: T };
+    }
+  }
+
   const headers = new Headers(options.headers);
   if (!headers.has("Content-Type") && !(options.body instanceof FormData)) {
     headers.set("Content-Type", "application/json");
@@ -51,6 +62,9 @@ export async function apiFetch<T>(
   const json = await res.json();
   if (!res.ok) {
     throw new Error(json.message || "Request failed");
+  }
+  if (isCacheableGet) {
+    responseCache.set(endpoint, { expiresAt: Date.now() + 60_000, payload: json });
   }
   return json;
 }

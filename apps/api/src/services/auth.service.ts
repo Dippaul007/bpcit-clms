@@ -56,7 +56,7 @@ export async function registerStudent(input: RegisterStudentInput, meta: Request
     throw new Error("STUDENT role is missing. Please run database seed.");
   }
 
-  const passwordHash = await bcrypt.hash(input.password, 12);
+  const passwordHash = await bcrypt.hash(input.password, 10);
   const year = new Date().getFullYear();
 
   const createdUser = await prisma.$transaction(async (tx) => {
@@ -136,7 +136,7 @@ export async function initiateStudentRegistration(
     throw ApiError.badRequest("Selected department was not found.");
   }
 
-  const passwordHash = await bcrypt.hash(input.password, 12);
+  const passwordHash = await bcrypt.hash(input.password, 10);
   const admissionYear = input.admissionYear ?? new Date().getFullYear();
   const admissionSemester = input.admissionSemester ?? 1;
   const classRollNumber = input.classRollNumber?.trim() || "001";
@@ -412,14 +412,14 @@ export async function login(input: LoginInput, meta: RequestMeta) {
 
   // Account status enforcement
   if (user.status === AccountStatus.PENDING_APPROVAL) {
-    throw ApiError.forbidden("Your registration is pending approval by BPCIT Library Administration.");
+    throw ApiError.forbidden("Your registration is pending approval by HETC Library Administration.");
   }
   if (user.status === AccountStatus.SUSPENDED) {
     throw ApiError.forbidden("Your account has been suspended. Please contact the Chief Librarian.");
   }
   if (user.studentProfile?.isArchived) {
     throw ApiError.forbidden(
-      "Your library account has been archived following final clearance. Please contact the BPCIT Central Library for historical records."
+      "Your library account has been archived following final clearance. Please contact the HETC Central Library for historical records."
     );
   }
   if (user.status === AccountStatus.DEACTIVATED) {
@@ -673,7 +673,7 @@ export async function resetPassword(
     throw ApiError.badRequest("Invalid or expired password reset OTP");
   }
 
-  const passwordHash = await bcrypt.hash(input.newPassword, 12);
+  const passwordHash = await bcrypt.hash(input.newPassword, 10);
 
   await prisma.$transaction([
     prisma.user.update({
@@ -716,7 +716,7 @@ export async function changePassword(
     throw ApiError.badRequest("Current password is incorrect");
   }
 
-  const newHash = await bcrypt.hash(input.newPassword, 12);
+  const newHash = await bcrypt.hash(input.newPassword, 10);
 
   await prisma.$transaction([
     prisma.user.update({
