@@ -4,7 +4,7 @@ import bcrypt from "bcryptjs";
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log("🌱 Seeding BPCIT Central Library database...");
+  console.log("🌱 Seeding HETC Central Library database...");
 
   // 1. Roles
   const roleNames: RoleName[] = [
@@ -74,7 +74,7 @@ async function main() {
     update: {},
     create: {
       code: "MAIN",
-      name: "BPCIT Central Library",
+      name: "HETC Central Library",
       location: "Academic Block A, Ground Floor, Krishnagar",
     },
   });
@@ -91,9 +91,8 @@ async function main() {
     },
   });
 
-  // 4. Departments, Courses, Semesters (BPCIT)
+  // 4. Departments, Courses, Semesters (HETC)
   const departmentsData = [
-    { code: "CST", name: "Computer Science & Technology" },
     { code: "EE", name: "Electrical Engineering" },
     { code: "ME", name: "Mechanical Engineering" },
     { code: "CE", name: "Civil Engineering" },
@@ -111,24 +110,24 @@ async function main() {
     });
   }
 
-  const cstCourse = await prisma.course.upsert({
-    where: { code: "DIP-CST" },
+  const cseCourse = await prisma.course.upsert({
+    where: { code: "BTECH-CSE" },
     update: {},
     create: {
-      code: "DIP-CST",
-      name: "Diploma in Computer Science & Technology",
-      durationYrs: 3,
-      departmentId: departments["CST"].id,
+      code: "BTECH-CSE",
+      name: "B.Tech in Computer Science and Engineering",
+      durationYrs: 4,
+      departmentId: departments["CSE"].id,
     },
   });
 
   let sem5 = await prisma.semester.findUnique({
-    where: { courseId_number: { courseId: cstCourse.id, number: 5 } },
+    where: { courseId_number: { courseId: cseCourse.id, number: 5 } },
   });
   if (!sem5) {
-    for (let i = 1; i <= 6; i++) {
+    for (let i = 1; i <= 8; i++) {
       const s = await prisma.semester.create({
-        data: { number: i, name: `Semester ${i}`, courseId: cstCourse.id },
+        data: { number: i, name: `Semester ${i}`, courseId: cseCourse.id },
       });
       if (i === 5) sem5 = s;
     }
@@ -210,8 +209,8 @@ async function main() {
           create: {
             studentCode: "BPCIT-STU-2026-0001",
             enrollmentNumber: "D242501001",
-            departmentId: departments["CST"].id,
-            courseId: cstCourse.id,
+            departmentId: departments["CSE"].id,
+            courseId: cseCourse.id,
             semesterId: sem5.id,
             academicYear: "2026-2027",
             studentBarcodeValue: "D242501001",
@@ -272,7 +271,7 @@ async function main() {
       description: "Comprehensive textbook on relational databases, SQL, transactions, and storage.",
       pageCount: 1376,
       publisherId: publisher.id,
-      departmentId: departments["CST"].id,
+      departmentId: departments["CSE"].id,
       defaultShelfId: cseShelf.id,
       authors: { create: [{ authorId: author.id, isPrimary: true }] },
       categories: { create: [{ categoryId: category.id }] },
@@ -304,7 +303,7 @@ async function main() {
 main()
   .catch((e) => {
     console.error("❌ Seed failed:", e);
-    throw e;
+    process.exit(1);
   })
   .finally(async () => {
     await prisma.$disconnect();

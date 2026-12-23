@@ -199,7 +199,7 @@ export default function RegisterPage() {
             Student Library Registration
           </h1>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            BPCIT Central Library — Email OTP Verified
+            HETC Central Library — Email OTP Verified
           </p>
         </div>
 
@@ -235,7 +235,7 @@ export default function RegisterPage() {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="student@bpcit.ac.in"
+                  placeholder="student@hetc.ac.in"
                   className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
               </div>
@@ -380,7 +380,7 @@ export default function RegisterPage() {
 
             {!loadingStructure && departmentId && availableCourses.length === 0 && (
               <div className="rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
-                No courses are set up for this department yet. Choose a department with a course (e.g. CST) or ask the admin to add courses for this department.
+                No courses are set up for this department yet. Choose a department with a course (e.g. CSE) or ask the admin to add courses for this department.
               </div>
             )}
 
