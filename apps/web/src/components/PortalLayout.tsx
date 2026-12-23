@@ -99,7 +99,7 @@ export function PortalLayout({ allowedRoles, portalTitle, children }: PortalLayo
     );
   }
 
-  const navItems = ROLE_NAV[role] ?? [];
+  const navItems = ROLE_NAV[role === "ADMIN" ? "SUPER_ADMIN" : role] ?? [];
   const bottomNavItems = navItems.slice(0, 5);
 
   return (
