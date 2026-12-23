@@ -5,15 +5,31 @@ import Link from "next/link";
 import { Library, MailCheck, Loader2, AlertCircle, CheckCircle2 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 
-interface Department {
+interface SemesterOption {
+  id: string;
+  number: number;
+  name: string;
+}
+
+interface CourseOption {
   id: string;
   code: string;
   name: string;
+  semesters: SemesterOption[];
+}
+
+interface DepartmentOption {
+  id: string;
+  code: string;
+  name: string;
+  courses: CourseOption[];
 }
 
 export default function RegisterPage() {
   const [step, setStep] = useState<"details" | "otp" | "done">("details");
-  const [departments, setDepartments] = useState<Department[]>([]);
+  const [departments, setDepartments] = useState<DepartmentOption[]>([]);
+  const [loadingStructure, setLoadingStructure] = useState(true);
+
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
   const [password, setPassword] = useState("");
@@ -33,16 +49,25 @@ export default function RegisterPage() {
   const [enrollmentNumber, setEnrollmentNumber] = useState<string | null>(null);
 
   useEffect(() => {
-    apiFetch<Department[]>("/reference/departments", { skipAuth: true })
+    setLoadingStructure(true);
+    apiFetch<DepartmentOption[]>("/academic/structure", { skipAuth: true })
       .then((res) => {
-        if (Array.isArray(res.data)) {
+        if (Array.isArray(res.data) && res.data.length > 0) {
           setDepartments(res.data);
-          if (res.data[0]) setDepartmentId(res.data[0].id);
+          const firstDept = res.data[0];
+          setDepartmentId(firstDept.id);
+          const firstCourse = firstDept.courses?.[0];
+          if (firstCourse) {
+            setCourseId(firstCourse.id);
+            const firstSem = firstCourse.semesters?.[0];
+            if (firstSem) setSemesterId(firstSem.id);
+          }
         }
       })
       .catch(() => {
-        // Optional reference pre-load; user can still enter details once backend responds
-      });
+        setError("Could not load departments from the server. Please refresh and try again.");
+      })
+      .finally(() => setLoadingStructure(false));
   }, []);
 
   useEffect(() => {
@@ -51,9 +76,48 @@ export default function RegisterPage() {
     return () => clearTimeout(timer);
   }, [cooldown]);
 
+  const selectedDept = departments.find((d) => d.id === departmentId) ?? null;
+  const availableCourses = selectedDept?.courses ?? [];
+  const selectedCourse = availableCourses.find((c) => c.id === courseId) ?? null;
+  const availableSemesters = selectedCourse?.semesters ?? [];
+
+  const handleDepartmentChange = (nextDeptId: string) => {
+    setDepartmentId(nextDeptId);
+    const dept = departments.find((d) => d.id === nextDeptId);
+    const nextCourse = dept?.courses?.[0];
+    setCourseId(nextCourse?.id ?? "");
+    setSemesterId(nextCourse?.semesters?.[0]?.id ?? "");
+  };
+
+  const handleCourseChange = (nextCourseId: string) => {
+    setCourseId(nextCourseId);
+    const course = availableCourses.find((c) => c.id === nextCourseId);
+    setSemesterId(course?.semesters?.[0]?.id ?? "");
+  };
+
   const handleSubmitDetails = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (!departmentId) {
+      setError("Please select a department.");
+      return;
+    }
+    if (!courseId) {
+      setError("No course is configured for the selected department yet. Please contact the library admin.");
+      return;
+    }
+    if (!semesterId) {
+      setError("No semester is configured for the selected course yet. Please contact the library admin.");
+      return;
+    }
+    if (phone.trim().length < 10) {
+      setError("Please enter a valid phone number (at least 10 digits).");
+      return;
+    }
+    if (!/^\d{4}-\d{4}$/.test(academicYear.trim())) {
+      setError("Academic Year must be in YYYY-YYYY format (e.g. 2026-2027).");
+      return;
+    }
     setSubmitting(true);
     try {
       const res = await apiFetch<{ email: string; resendCooldownSeconds: number }>(
@@ -62,17 +126,17 @@ export default function RegisterPage() {
           method: "POST",
           skipAuth: true,
           body: JSON.stringify({
-            fullName,
-            email,
+            fullName: fullName.trim(),
+            email: email.trim(),
             password,
-            phone: phone || undefined,
+            phone: phone.trim(),
             departmentId,
-            courseId: courseId || "default-course",
-            semesterId: semesterId || "default-semester",
-            academicYear,
+            courseId,
+            semesterId,
+            academicYear: academicYear.trim(),
             admissionYear: Number(admissionYear),
             admissionSemester: Number(admissionSemester),
-            classRollNumber,
+            classRollNumber: classRollNumber.trim(),
           }),
         }
       );
@@ -95,7 +159,7 @@ export default function RegisterPage() {
       }>("/auth/register/verify-otp", {
         method: "POST",
         skipAuth: true,
-        body: JSON.stringify({ email, otp }),
+        body: JSON.stringify({ email: email.trim(), otp }),
       });
       setEnrollmentNumber(res.data.studentProfile?.enrollmentNumber ?? null);
       setStep("done");
@@ -115,7 +179,7 @@ export default function RegisterPage() {
         {
           method: "POST",
           skipAuth: true,
-          body: JSON.stringify({ email }),
+          body: JSON.stringify({ email: email.trim() }),
         }
       );
       setCooldown(res.data.resendCooldownSeconds ?? 60);
@@ -196,28 +260,25 @@ export default function RegisterPage() {
                 <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                   Department
                 </label>
-                {departments.length > 0 ? (
-                  <select
-                    required
-                    value={departmentId}
-                    onChange={(e) => setDepartmentId(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                  >
-                    {departments.map((d) => (
+                <select
+                  required
+                  disabled={loadingStructure || departments.length === 0}
+                  value={departmentId}
+                  onChange={(e) => handleDepartmentChange(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                >
+                  {loadingStructure ? (
+                    <option value="">Loading departments...</option>
+                  ) : departments.length === 0 ? (
+                    <option value="">No departments available</option>
+                  ) : (
+                    departments.map((d) => (
                       <option key={d.id} value={d.id}>
                         {d.code} — {d.name}
                       </option>
-                    ))}
-                  </select>
-                ) : (
-                  <input
-                    required
-                    value={departmentId}
-                    onChange={(e) => setDepartmentId(e.target.value)}
-                    placeholder="Department ID"
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                  />
-                )}
+                    ))
+                  )}
+                </select>
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
@@ -233,7 +294,7 @@ export default function RegisterPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                   Admission Year
@@ -255,7 +316,7 @@ export default function RegisterPage() {
                 <select
                   value={admissionSemester}
                   onChange={(e) => setAdmissionSemester(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 >
                   {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
                     <option key={n} value={n}>
@@ -278,36 +339,60 @@ export default function RegisterPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Course ID (optional)
-                </label>
-                <input
-                  value={courseId}
-                  onChange={(e) => setCourseId(e.target.value)}
-                  placeholder="Course ID"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                />
+            {availableCourses.length > 0 && (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Course
+                  </label>
+                  <select
+                    value={courseId}
+                    onChange={(e) => handleCourseChange(e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  >
+                    {availableCourses.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.code} — {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                {availableSemesters.length > 0 && (
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                      Current Semester
+                    </label>
+                    <select
+                      value={semesterId}
+                      onChange={(e) => setSemesterId(e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                    >
+                      {availableSemesters.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
               </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Semester ID (optional)
-                </label>
-                <input
-                  value={semesterId}
-                  onChange={(e) => setSemesterId(e.target.value)}
-                  placeholder="Semester ID"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                />
+            )}
+
+            {!loadingStructure && departmentId && availableCourses.length === 0 && (
+              <div className="rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+                No courses are set up for this department yet. Choose a department with a course (e.g. CST) or ask the admin to add courses for this department.
               </div>
-            </div>
+            )}
 
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Phone (optional)
+                Phone
               </label>
               <input
+                required
+                minLength={10}
+                maxLength={20}
+                type="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="+91 9876543210"
@@ -317,7 +402,7 @@ export default function RegisterPage() {
 
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || loadingStructure || !departmentId || !courseId || !semesterId}
               className="flex w-full items-center justify-center gap-2 rounded-lg bg-navy-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-navy-700 disabled:opacity-60"
             >
               {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
@@ -353,7 +438,7 @@ export default function RegisterPage() {
               className="flex w-full items-center justify-center gap-2 rounded-lg bg-navy-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-navy-700 disabled:opacity-60"
             >
               {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-              Verify Email & Complete Registration
+              Verify Email &amp; Complete Registration
             </button>
 
             <div className="text-center text-xs text-slate-500">

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { AlertCircle, BookOpen, CheckCircle2, MapPin, User, ArrowRightLeft, RotateCcw } from "lucide-react";
+import { AlertCircle, BookOpen, CheckCircle2, MapPin, User, ArrowRightLeft, RotateCcw, IdCard } from "lucide-react";
 import { PortalLayout } from "@/components/PortalLayout";
 import { BookScanner } from "@/components/BookScanner";
 import { apiFetch } from "@/lib/api";
@@ -43,8 +43,34 @@ interface ScannedCopyResult {
   };
 }
 
+interface ScannedStudentResult {
+  studentId: string;
+  userId: string;
+  fullName: string;
+  email: string;
+  status: string;
+  enrollmentNumber: string;
+  studentCode: string;
+  department: { code: string; name: string };
+  course: { code: string; name: string };
+  currentSemester: { number: number; name: string };
+  admissionYear: number | null;
+  admissionSemester: number | null;
+  classRollNumber: string | null;
+  maxBorrowLimit: number;
+  activeBorrowCount: number;
+  activeBorrows: Array<{
+    id: string;
+    receiptCode: string;
+    dueDate: string;
+    copy: { copyCode: string; catalog: { title: string } };
+  }>;
+}
+
 export default function LibrarianCirculationPage() {
+  const [scanMode, setScanMode] = useState<"book" | "student">("student");
   const [scanned, setScanned] = useState<ScannedCopyResult | null>(null);
+  const [scannedStudent, setScannedStudent] = useState<ScannedStudentResult | null>(null);
   const [borrowerIdentifier, setBorrowerIdentifier] = useState("");
   const [returnCondition, setReturnCondition] = useState("GOOD");
   const [remarks, setRemarks] = useState("");
@@ -57,14 +83,31 @@ export default function LibrarianCirculationPage() {
     setError(null);
     setSuccessMsg(null);
     try {
-      const res = await apiFetch<ScannedCopyResult>("/scanner/identify", {
-        method: "POST",
-        body: JSON.stringify({ code }),
-      });
-      setScanned(res.data);
+      if (scanMode === "student") {
+        const res = await apiFetch<ScannedStudentResult>("/scanner/identify-student", {
+          method: "POST",
+          body: JSON.stringify({ code }),
+        });
+        setScannedStudent(res.data);
+        setBorrowerIdentifier(res.data.enrollmentNumber);
+        setSuccessMsg(
+          `Student recognized: ${res.data.fullName} (${res.data.enrollmentNumber}). Switch to "Scan Book Copy" to issue a book.`
+        );
+      } else {
+        const res = await apiFetch<ScannedCopyResult>("/scanner/identify", {
+          method: "POST",
+          body: JSON.stringify({ code }),
+        });
+        setScanned(res.data);
+      }
     } catch (err) {
-      setScanned(null);
-      setError(err instanceof Error ? err.message : "Failed to identify scanned book");
+      if (scanMode === "student") {
+        setScannedStudent(null);
+        setError(err instanceof Error ? err.message : "Failed to recognize student ID barcode");
+      } else {
+        setScanned(null);
+        setError(err instanceof Error ? err.message : "Failed to identify scanned book");
+      }
     } finally {
       setLoading(false);
     }
@@ -143,7 +186,93 @@ export default function LibrarianCirculationPage() {
           </p>
         </div>
 
+        {/* Scan Mode Selector (Librarian only) */}
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setScanMode("student");
+              setError(null);
+            }}
+            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition ${
+              scanMode === "student"
+                ? "bg-navy-800 text-white shadow-sm"
+                : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+            }`}
+          >
+            <IdCard className="h-4 w-4" />
+            Scan Student ID Barcode
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setScanMode("book");
+              setError(null);
+            }}
+            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition ${
+              scanMode === "book"
+                ? "bg-navy-800 text-white shadow-sm"
+                : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+            }`}
+          >
+            <BookOpen className="h-4 w-4" />
+            Scan Book Barcode
+          </button>
+        </div>
+
         <BookScanner onScan={handleScan} disabled={loading} />
+
+        {/* Recognized Student ID Card */}
+        {scannedStudent && (
+          <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-5 dark:border-blue-900/50 dark:bg-blue-950/30">
+            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-navy-700 dark:text-blue-400">
+                  Recognized Student
+                </p>
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                  {scannedStudent.fullName}
+                </h3>
+                <p className="font-mono text-sm font-semibold text-navy-800 dark:text-blue-300">
+                  {scannedStudent.enrollmentNumber}
+                </p>
+                <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+                  {scannedStudent.department.code} — {scannedStudent.department.name} • {scannedStudent.currentSemester.name}
+                  {scannedStudent.classRollNumber ? ` • Roll: ${scannedStudent.classRollNumber}` : ""}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-sm dark:bg-slate-900 dark:text-slate-200">
+                  Borrowed: {scannedStudent.activeBorrowCount} / {scannedStudent.maxBorrowLimit}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setScannedStudent(null);
+                    setBorrowerIdentifier("");
+                  }}
+                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                >
+                  Clear
+                </button>
+              </div>
+            </div>
+            {scannedStudent.activeBorrows.length > 0 && (
+              <div className="mt-3 border-t border-blue-200/70 pt-3 dark:border-blue-900/50">
+                <p className="mb-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Currently Issued Books:
+                </p>
+                <ul className="space-y-1 text-xs text-slate-600 dark:text-slate-400">
+                  {scannedStudent.activeBorrows.map((b) => (
+                    <li key={b.id}>
+                      <span className="font-mono font-semibold">{b.copy.copyCode}</span> — {b.copy.catalog.title} (Due: {new Date(b.dueDate).toLocaleDateString("en-IN")})
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
 
         {error && (
           <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/50 dark:text-red-300">

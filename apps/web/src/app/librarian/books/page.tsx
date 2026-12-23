@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect, useState, useCallback } from "react";
-import { Plus, Search, CopyPlus, Eye, X, Loader2 } from "lucide-react";
+import Link from "next/link";
+import { Plus, Search, CopyPlus, Eye, X, Loader2, ScanBarcode, Trash2 } from "lucide-react";
 import { PortalLayout } from "@/components/PortalLayout";
 import { apiFetch } from "@/lib/api";
 
@@ -72,6 +73,22 @@ export default function LibrarianBooksPage() {
 
   // Add Copies State
   const [copyQty, setCopyQty] = useState(1);
+
+  const handleDeleteBook = async (book: BookItem) => {
+    const confirmed = window.confirm(
+      `Remove "${book.title}" (${book.catalogCode}) from the active library inventory?\n\nBooks with currently issued or reserved copies cannot be removed. Historical records will be preserved.`
+    );
+    if (!confirmed) return;
+    setErrorMsg(null);
+    try {
+      await apiFetch(`/books/${book.id}`, { method: "DELETE" });
+      await loadBooks();
+    } catch (err) {
+      window.alert(
+        err instanceof Error ? err.message : "Could not delete book from inventory."
+      );
+    }
+  };
 
   const loadMetadata = useCallback(async () => {
     const res = await apiFetch<MetadataAll>("/metadata/all");
@@ -268,12 +285,27 @@ export default function LibrarianBooksPage() {
                           <Eye className="h-3.5 w-3.5" />
                           Copies
                         </button>
+                        <Link
+                          href={`/librarian/labels/${b.id}`}
+                          className="inline-flex items-center gap-1 rounded border border-slate-200 px-2.5 py-1 text-xs font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+                        >
+                          <ScanBarcode className="h-3.5 w-3.5" />
+                          Barcodes
+                        </Link>
                         <button
                           onClick={() => setAddCopiesTarget(b)}
                           className="inline-flex items-center gap-1 rounded bg-navy-800 px-2.5 py-1 text-xs font-medium text-white hover:bg-navy-700"
                         >
                           <CopyPlus className="h-3.5 w-3.5" />
                           Add Copies
+                        </button>
+                        <button
+                          onClick={() => handleDeleteBook(b)}
+                          title="Delete book from inventory"
+                          className="inline-flex items-center gap-1 rounded border border-red-200 px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-50 dark:border-red-900/50 dark:text-red-400 dark:hover:bg-red-950/40"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          Delete
                         </button>
                       </div>
                     </td>
