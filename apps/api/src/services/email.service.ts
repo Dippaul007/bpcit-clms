@@ -1,13 +1,18 @@
 import { env } from "../config/env";
 import { ApiError } from "../utils/apiError";
 
+function getBrevoApiKey(): string | undefined {
+  return process.env.BREVO_API_KEY?.trim() || undefined;
+}
+
 function getResendApiKey(): string | undefined {
   return process.env.RESEND_API_KEY?.trim() || undefined;
 }
 
 export function isSmtpConfigured(): boolean {
   return Boolean(
-    getResendApiKey() ||
+    getBrevoApiKey() ||
+      getResendApiKey() ||
       (env.SMTP_HOST && env.SMTP_PORT && env.SMTP_USER && env.SMTP_PASS && env.EMAIL_FROM)
   );
 }
@@ -75,6 +80,54 @@ async function deliverEmail(options: {
   text: string;
   html: string;
 }): Promise<void> {
+  // 1. Free & no custom domain needed: Brevo HTTPS API (300 emails/day, port 443)
+  const brevoApiKey = getBrevoApiKey();
+  if (brevoApiKey) {
+    const senderEmail =
+      process.env.BREVO_SENDER_EMAIL?.trim() ||
+      env.SMTP_USER?.trim() ||
+      "";
+    const senderName =
+      process.env.BREVO_SENDER_NAME?.trim() || "BPCIT Central Library";
+    if (!senderEmail) {
+      throw new ApiError(
+        503,
+        "Please set BREVO_SENDER_EMAIL in Railway Variables to your verified Gmail address."
+      );
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    try {
+      const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+        method: "POST",
+        headers: {
+          "api-key": brevoApiKey,
+          "Content-Type": "application/json",
+          accept: "application/json",
+        },
+        body: JSON.stringify({
+          sender: { name: senderName, email: senderEmail },
+          to: [{ email: options.to }],
+          subject: options.subject,
+          textContent: options.text,
+          htmlContent: options.html,
+        }),
+        signal: controller.signal,
+      });
+      if (!response.ok) {
+        const errText = await response.text().catch(() => "Unknown Brevo error");
+        throw new ApiError(502, `Email delivery failed: ${errText}`);
+      }
+      return;
+    } catch (err) {
+      if (err instanceof ApiError) throw err;
+      throw new ApiError(504, "Email service timed out. Please try again.");
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   const resendApiKey = getResendApiKey();
   const rawFrom = process.env.RESEND_FROM?.trim() || env.EMAIL_FROM || "";
   const isConsumerDomain = /@(gmail|yahoo|outlook|hotmail)\./i.test(rawFrom);
