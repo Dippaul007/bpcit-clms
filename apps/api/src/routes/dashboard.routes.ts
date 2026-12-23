@@ -104,7 +104,7 @@ dashboardRouter.get(
 // Librarian Dashboard Summary
 dashboardRouter.get(
   "/librarian",
-  authorizeRoles(RoleName.LIBRARIAN, RoleName.SUPER_ADMIN),
+  authorizeRoles(RoleName.LIBRARIAN, RoleName.ADMIN, RoleName.SUPER_ADMIN),
   async (_req: Request, res: Response, next: NextFunction) => {
     try {
       const now = new Date();
@@ -170,7 +170,7 @@ dashboardRouter.get(
 // Super Admin Dashboard Summary
 dashboardRouter.get(
   "/admin",
-  authorizeRoles(RoleName.SUPER_ADMIN),
+  authorizeRoles(RoleName.SUPER_ADMIN, RoleName.ADMIN),
   async (_req: Request, res: Response, next: NextFunction) => {
     try {
       const [

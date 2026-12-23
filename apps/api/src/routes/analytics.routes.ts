@@ -4,7 +4,7 @@ import { authenticate, authorizeRoles } from "../middleware/auth";
 import * as analyticsService from "../services/analytics.service";
 
 export const analyticsRouter = Router();
-analyticsRouter.use(authenticate, authorizeRoles(RoleName.LIBRARIAN, RoleName.SUPER_ADMIN));
+analyticsRouter.use(authenticate, authorizeRoles(RoleName.LIBRARIAN, RoleName.ADMIN, RoleName.SUPER_ADMIN));
 
 analyticsRouter.get("/overview", async (_req: Request, res: Response, next: NextFunction) => {
   try {

@@ -11,7 +11,7 @@ circulationRouter.use(authenticate);
 // Issue a book copy (Librarian / Super Admin)
 circulationRouter.post(
   "/issue",
-  authorizeRoles(RoleName.LIBRARIAN, RoleName.SUPER_ADMIN),
+  authorizeRoles(RoleName.LIBRARIAN, RoleName.ADMIN, RoleName.SUPER_ADMIN),
   validateBody(issueBookSchema),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -30,7 +30,7 @@ circulationRouter.post(
 // Return a book copy (Librarian / Super Admin)
 circulationRouter.post(
   "/return",
-  authorizeRoles(RoleName.LIBRARIAN, RoleName.SUPER_ADMIN),
+  authorizeRoles(RoleName.LIBRARIAN, RoleName.ADMIN, RoleName.SUPER_ADMIN),
   validateBody(returnBookSchema),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -71,7 +71,7 @@ circulationRouter.post(
 circulationRouter.get("/", async (req: Request, res: Response, next: NextFunction) => {
   try {
     const isStaff =
-      req.user!.role === RoleName.LIBRARIAN || req.user!.role === RoleName.SUPER_ADMIN;
+      req.user!.role === RoleName.LIBRARIAN || req.user!.role === RoleName.SUPER_ADMIN || req.user!.role === RoleName.ADMIN;
 
     const result = await circulationService.listBorrowTransactions({
       userId: isStaff ? (req.query.userId as string | undefined) : req.user!.id,

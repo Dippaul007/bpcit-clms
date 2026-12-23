@@ -35,7 +35,7 @@ metadataRouter.get("/all", async (_req: Request, res: Response, next: NextFuncti
 
 metadataRouter.post(
   "/authors",
-  authorizeRoles(RoleName.LIBRARIAN, RoleName.SUPER_ADMIN),
+  authorizeRoles(RoleName.LIBRARIAN, RoleName.ADMIN, RoleName.SUPER_ADMIN),
   validateBody(createMetadataNameSchema),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -53,7 +53,7 @@ metadataRouter.post(
 
 metadataRouter.post(
   "/publishers",
-  authorizeRoles(RoleName.LIBRARIAN, RoleName.SUPER_ADMIN),
+  authorizeRoles(RoleName.LIBRARIAN, RoleName.ADMIN, RoleName.SUPER_ADMIN),
   validateBody(createMetadataNameSchema),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -71,7 +71,7 @@ metadataRouter.post(
 
 metadataRouter.post(
   "/categories",
-  authorizeRoles(RoleName.LIBRARIAN, RoleName.SUPER_ADMIN),
+  authorizeRoles(RoleName.LIBRARIAN, RoleName.ADMIN, RoleName.SUPER_ADMIN),
   validateBody(createMetadataNameSchema),
   async (req: Request, res: Response, next: NextFunction) => {
     try {

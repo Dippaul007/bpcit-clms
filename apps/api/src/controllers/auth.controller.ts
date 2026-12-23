@@ -141,3 +141,52 @@ export async function getMeHandler(req: Request, res: Response, next: NextFuncti
     next(err);
   }
 }
+
+export async function registerStaffHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    const result = await authService.initiateStaffRegistration(req.body, getMeta(req));
+    res.status(200).json({
+      success: true,
+      message: "A 6-digit verification OTP has been sent to your email address.",
+      data: result,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function verifyStaffOtpHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    const user = await authService.verifyStaffRegistrationOtp(
+      req.body.email,
+      req.body.otp,
+      req.body.role,
+      getMeta(req)
+    );
+    const approver = req.body.role === "ADMIN" ? "a Super Admin" : "an Admin or Super Admin";
+    res.status(201).json({
+      success: true,
+      message: `Email verified. Your account is pending approval by ${approver}.`,
+      data: user,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function resendStaffOtpHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    const result = await authService.resendStaffRegistrationOtp(
+      req.body.email,
+      req.body.role,
+      getMeta(req)
+    );
+    res.status(200).json({
+      success: true,
+      message: "A new verification OTP has been sent to your email address.",
+      data: result,
+    });
+  } catch (err) {
+    next(err);
+  }
+}

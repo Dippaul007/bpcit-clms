@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const loginRoleSchema = z.enum(["SUPER_ADMIN", "LIBRARIAN", "STUDENT"]);
+export const loginRoleSchema = z.enum(["SUPER_ADMIN", "ADMIN", "LIBRARIAN", "STUDENT"]);
 
 export const passwordRule = z
   .string()
@@ -87,3 +87,30 @@ export type RefreshTokenInput = z.infer<typeof refreshTokenSchema>;
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
+
+export const registerStaffRoleSchema = z.enum(["LIBRARIAN", "ADMIN"]);
+
+export const registerStaffSchema = z.object({
+  fullName: z.string().trim().min(2, "Full name is required").max(120),
+  email: z.string().trim().email("Valid email address is required").toLowerCase(),
+  password: passwordRule,
+  phone: z.string().trim().min(10, "Valid phone number is required").max(20),
+  role: registerStaffRoleSchema,
+  designation: z.string().trim().min(2).max(80).optional(),
+});
+
+export const verifyStaffOtpSchema = z.object({
+  email: z.string().trim().email("Valid email is required").toLowerCase(),
+  otp: z.string().trim().regex(/^\d{6}$/, "OTP must be a 6-digit number"),
+  role: registerStaffRoleSchema,
+});
+
+export const resendStaffOtpSchema = z.object({
+  email: z.string().trim().email("Valid email is required").toLowerCase(),
+  role: registerStaffRoleSchema,
+});
+
+export type RegisterStaffRole = z.infer<typeof registerStaffRoleSchema>;
+export type RegisterStaffInput = z.infer<typeof registerStaffSchema>;
+export type VerifyStaffOtpInput = z.infer<typeof verifyStaffOtpSchema>;
+export type ResendStaffOtpInput = z.infer<typeof resendStaffOtpSchema>;

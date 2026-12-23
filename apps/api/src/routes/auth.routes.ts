@@ -3,6 +3,9 @@ import {
   registerStudentSchema,
   verifyRegistrationOtpSchema,
   resendRegistrationOtpSchema,
+  registerStaffSchema,
+  verifyStaffOtpSchema,
+  resendStaffOtpSchema,
   loginSchema,
   refreshTokenSchema,
   forgotPasswordSchema,
@@ -35,6 +38,28 @@ authRouter.post(
   authRateLimiter,
   validateBody(resendRegistrationOtpSchema),
   authController.resendRegistrationOtpHandler
+);
+
+
+authRouter.post(
+  "/register/staff",
+  authRateLimiter,
+  validateBody(registerStaffSchema),
+  authController.registerStaffHandler
+);
+
+authRouter.post(
+  "/register/staff/verify-otp",
+  authRateLimiter,
+  validateBody(verifyStaffOtpSchema),
+  authController.verifyStaffOtpHandler
+);
+
+authRouter.post(
+  "/register/staff/resend-otp",
+  authRateLimiter,
+  validateBody(resendStaffOtpSchema),
+  authController.resendStaffOtpHandler
 );
 
 authRouter.post(

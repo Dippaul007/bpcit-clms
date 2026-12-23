@@ -11,7 +11,7 @@ export interface AuthUser {
   fullName: string;
   phone?: string;
   profilePhotoUrl?: string;
-  role: { name: "STUDENT" | "FACULTY" | "LIBRARIAN" | "SUPER_ADMIN" } | string;
+  role: { name: "STUDENT" | "FACULTY" | "LIBRARIAN" | "ADMIN" | "SUPER_ADMIN" } | string;
   status: string;
   studentProfile?: {
     studentCode: string;
@@ -52,6 +52,7 @@ const AuthContext = createContext<AuthContextValue>({
 export function getPortalHome(role: string): string {
   switch (role) {
     case "SUPER_ADMIN":
+    case "ADMIN":
       return "/admin";
     case "LIBRARIAN":
       return "/librarian";

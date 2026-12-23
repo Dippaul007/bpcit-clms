@@ -12,7 +12,7 @@ fineRouter.use(authenticate);
 fineRouter.get("/", async (req: Request, res: Response, next: NextFunction) => {
   try {
     const isStaff =
-      req.user!.role === RoleName.LIBRARIAN || req.user!.role === RoleName.SUPER_ADMIN;
+      req.user!.role === RoleName.LIBRARIAN || req.user!.role === RoleName.SUPER_ADMIN || req.user!.role === RoleName.ADMIN;
     const fines = await fineService.listFines({
       userId: isStaff ? (req.query.userId as string | undefined) : req.user!.id,
       status: req.query.status as FineStatus | undefined,
@@ -30,7 +30,7 @@ fineRouter.get("/", async (req: Request, res: Response, next: NextFunction) => {
 // Record fine payment (Librarian / Super Admin)
 fineRouter.post(
   "/:id/payments",
-  authorizeRoles(RoleName.LIBRARIAN, RoleName.SUPER_ADMIN),
+  authorizeRoles(RoleName.LIBRARIAN, RoleName.ADMIN, RoleName.SUPER_ADMIN),
   validateBody(recordFinePaymentSchema),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -53,7 +53,7 @@ fineRouter.post(
 // Waive fine (Super Admin)
 fineRouter.patch(
   "/:id/waive",
-  authorizeRoles(RoleName.SUPER_ADMIN),
+  authorizeRoles(RoleName.SUPER_ADMIN, RoleName.ADMIN),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const updated = await fineService.waiveFine(req.params.id, req.user!.id);

@@ -6,7 +6,7 @@ import { ClearanceConsole } from "@/components/ClearanceConsole";
 
 export default function LibrarianClearancePage() {
   return (
-    <PortalLayout allowedRoles={["LIBRARIAN", "SUPER_ADMIN"]} portalTitle="Librarian Portal">
+    <PortalLayout allowedRoles={["LIBRARIAN", "ADMIN", "SUPER_ADMIN"]} portalTitle="Librarian Portal">
       <ClearanceConsole isAdmin={false} />
     </PortalLayout>
   );

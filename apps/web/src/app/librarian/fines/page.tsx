@@ -49,7 +49,7 @@ export default function LibrarianFinesPage() {
   };
 
   return (
-    <PortalLayout allowedRoles={["LIBRARIAN", "SUPER_ADMIN"]} portalTitle="Librarian Portal">
+    <PortalLayout allowedRoles={["LIBRARIAN", "ADMIN", "SUPER_ADMIN"]} portalTitle="Librarian Portal">
       <div className="space-y-6">
         <div className="flex items-center gap-2">
           <IndianRupee className="h-6 w-6 text-navy-700 dark:text-blue-400" />

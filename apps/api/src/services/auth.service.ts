@@ -3,6 +3,8 @@ import bcrypt from "bcryptjs";
 import { AccountStatus, RoleName } from "@prisma/client";
 import type {
   RegisterStudentInput,
+  RegisterStaffInput,
+  RegisterStaffRole,
   LoginInput,
   ChangePasswordInput,
 } from "@bpcit-clms/shared";
@@ -22,6 +24,8 @@ import {
   issueRegistrationOtp,
   refreshPendingRegistrationOtp,
   verifyAndConsumeRegistrationOtp,
+  LIBRARIAN_REGISTRATION_PURPOSE,
+  ADMIN_REGISTRATION_PURPOSE,
   OTP_EXPIRY_MINUTES,
   OTP_RESEND_COOLDOWN_SECONDS,
 } from "./otp.service";
@@ -414,6 +418,9 @@ export async function login(input: LoginInput, meta: RequestMeta) {
   if (user.status === AccountStatus.PENDING_APPROVAL) {
     throw ApiError.forbidden("Your registration is pending approval by HETC Library Administration.");
   }
+  if (user.status === AccountStatus.REJECTED) {
+    throw ApiError.forbidden("Your registration request was rejected by HETC Library Administration.");
+  }
   if (user.status === AccountStatus.SUSPENDED) {
     throw ApiError.forbidden("Your account has been suspended. Please contact the Chief Librarian.");
   }
@@ -429,7 +436,8 @@ export async function login(input: LoginInput, meta: RequestMeta) {
   // Enforce selected role verification on the backend
   if (input.role && user.role.name !== input.role) {
     const roleLabels: Record<string, string> = {
-      SUPER_ADMIN: "Admin",
+      SUPER_ADMIN: "Super Admin",
+      ADMIN: "Admin",
       LIBRARIAN: "Librarian",
       STUDENT: "Student",
     };
@@ -777,4 +785,211 @@ export async function getCurrentUserProfile(userId: string) {
   }
 
   return user;
+}
+
+function staffOtpPurpose(role: RegisterStaffRole): string {
+  return role === "ADMIN" ? ADMIN_REGISTRATION_PURPOSE : LIBRARIAN_REGISTRATION_PURPOSE;
+}
+
+/**
+ * Step 1 (Admin / Librarian registration): validates details and sends 6-digit email OTP.
+ * Account is NOT created until email OTP is verified.
+ */
+export async function initiateStaffRegistration(input: RegisterStaffInput, meta: RequestMeta) {
+  const normalizedEmail = input.email.trim().toLowerCase();
+
+  const existingEmail = await prisma.user.findUnique({ where: { email: normalizedEmail } });
+  if (existingEmail) {
+    throw ApiError.conflict("An account with this email already exists.");
+  }
+
+  const passwordHash = await bcrypt.hash(input.password, 10);
+  const purpose = staffOtpPurpose(input.role);
+
+  const pendingPayload = {
+    fullName: input.fullName.trim(),
+    email: normalizedEmail,
+    passwordHash,
+    phone: input.phone.trim(),
+    role: input.role,
+    designation: input.designation?.trim() || (input.role === "LIBRARIAN" ? "Librarian" : "Admin"),
+  };
+
+  const { otp, expiresAt } = await issueRegistrationOtp({
+    email: normalizedEmail,
+    pendingData: pendingPayload,
+    ipAddress: meta.ipAddress,
+    purpose,
+  });
+
+  await sendRegistrationOtpEmail({
+    to: normalizedEmail,
+    fullName: pendingPayload.fullName,
+    otp,
+    expiresInMinutes: OTP_EXPIRY_MINUTES,
+  });
+
+  await recordAuditLog({
+    action: `${input.role}_REGISTRATION_OTP_SENT`,
+    entityType: "EmailOtpVerification",
+    ipAddress: meta.ipAddress,
+    userAgent: meta.userAgent,
+    details: { email: normalizedEmail, role: input.role },
+  });
+
+  return {
+    email: normalizedEmail,
+    role: input.role,
+    otpRequired: true,
+    expiresAt,
+    expiresInMinutes: OTP_EXPIRY_MINUTES,
+    resendCooldownSeconds: OTP_RESEND_COOLDOWN_SECONDS,
+  };
+}
+
+/**
+ * Step 2 (Admin / Librarian registration): verifies email OTP and creates account in PENDING_APPROVAL.
+ * Admin requires Super Admin approval; Librarian requires Admin or Super Admin approval.
+ */
+export async function verifyStaffRegistrationOtp(
+  email: string,
+  otp: string,
+  role: RegisterStaffRole,
+  meta: RequestMeta
+) {
+  const normalizedEmail = email.trim().toLowerCase();
+  const purpose = staffOtpPurpose(role);
+
+  const otpRecord = await verifyAndConsumeRegistrationOtp(normalizedEmail, otp, purpose);
+  const pending = otpRecord.pendingData as {
+    fullName: string;
+    email: string;
+    passwordHash: string;
+    phone: string;
+    role: RegisterStaffRole;
+    designation: string;
+  };
+
+  const existingEmail = await prisma.user.findUnique({ where: { email: pending.email } });
+  if (existingEmail) {
+    throw ApiError.conflict("An account with this email already exists.");
+  }
+
+  const targetRoleName = pending.role === "ADMIN" ? RoleName.ADMIN : RoleName.LIBRARIAN;
+  const dbRole = await prisma.role.upsert({
+    where: { name: targetRoleName },
+    update: {},
+    create: {
+      name: targetRoleName,
+      description:
+        targetRoleName === RoleName.ADMIN
+          ? "Library Administrator (approved by Super Admin)"
+          : "Library Staff",
+    },
+  });
+
+  const createdUser = await prisma.$transaction(async (tx) => {
+    let librarianCreate:
+      | {
+          create: {
+            employeeCode: string;
+            designation: string;
+            branchId: string;
+            canManageBooks: boolean;
+            canCollectFines: boolean;
+            canWaiveFines: boolean;
+          };
+        }
+      | undefined;
+
+    if (targetRoleName === RoleName.LIBRARIAN) {
+      let branch = await tx.libraryBranch.findFirst({ orderBy: { createdAt: "asc" } });
+      if (!branch) {
+        branch = await tx.libraryBranch.create({
+          data: { code: "CENTRAL", name: "HETC Central Library" },
+        });
+      }
+      const libCount = await tx.librarianProfile.count();
+      const employeeCode = `${env.INSTITUTION_CODE}-LIB-${String(libCount + 1).padStart(3, "0")}`;
+      // Prevent self-assigning Chief Librarian during public registration
+      const safeDesignation =
+        pending.designation && !/chief/i.test(pending.designation)
+          ? pending.designation
+          : "Librarian";
+
+      librarianCreate = {
+        create: {
+          employeeCode,
+          designation: safeDesignation,
+          branchId: branch.id,
+          canManageBooks: true,
+          canCollectFines: true,
+          canWaiveFines: false,
+        },
+      };
+    }
+
+    return tx.user.create({
+      data: {
+        email: pending.email,
+        passwordHash: pending.passwordHash,
+        fullName: pending.fullName,
+        phone: pending.phone,
+        status: AccountStatus.PENDING_APPROVAL,
+        roleId: dbRole.id,
+        ...(librarianCreate ? { librarianProfile: librarianCreate } : {}),
+      },
+      select: {
+        id: true,
+        email: true,
+        fullName: true,
+        status: true,
+        role: { select: { name: true } },
+        librarianProfile: {
+          select: { employeeCode: true, designation: true },
+        },
+      },
+    });
+  });
+
+  await recordAuditLog({
+    actorId: createdUser.id,
+    action: `${pending.role}_REGISTERED_EMAIL_VERIFIED`,
+    entityType: "User",
+    entityId: createdUser.id,
+    ipAddress: meta.ipAddress,
+    userAgent: meta.userAgent,
+    details: { role: pending.role },
+  });
+
+  return createdUser;
+}
+
+export async function resendStaffRegistrationOtp(
+  email: string,
+  role: RegisterStaffRole,
+  meta: RequestMeta
+) {
+  const normalizedEmail = email.trim().toLowerCase();
+  const purpose = staffOtpPurpose(role);
+  const { otp, expiresAt, fullName } = await refreshPendingRegistrationOtp(
+    normalizedEmail,
+    meta.ipAddress,
+    purpose
+  );
+
+  await sendRegistrationOtpEmail({
+    to: normalizedEmail,
+    fullName,
+    otp,
+    expiresInMinutes: OTP_EXPIRY_MINUTES,
+  });
+
+  return {
+    email: normalizedEmail,
+    role,
+    expiresAt,
+    expiresInMinutes: OTP_EXPIRY_MINUTES,
+    resendCooldownSeconds: OTP_RESEND_COOLDOWN_SECONDS,
+  };
 }

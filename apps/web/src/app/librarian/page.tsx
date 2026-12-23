@@ -73,7 +73,7 @@ export default function LibrarianDashboardPage() {
   };
 
   return (
-    <PortalLayout allowedRoles={["LIBRARIAN", "SUPER_ADMIN"]} portalTitle="Librarian Portal">
+    <PortalLayout allowedRoles={["LIBRARIAN", "ADMIN", "SUPER_ADMIN"]} portalTitle="Librarian Portal">
       <div className="space-y-6">
         <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
           <div>

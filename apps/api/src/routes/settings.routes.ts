@@ -7,7 +7,7 @@ import { validateBody } from "../middleware/validate";
 import { recordAuditLog } from "../services/audit.service";
 
 export const settingsRouter = Router();
-settingsRouter.use(authenticate, authorizeRoles(RoleName.SUPER_ADMIN));
+settingsRouter.use(authenticate, authorizeRoles(RoleName.SUPER_ADMIN, RoleName.ADMIN));
 
 settingsRouter.get("/", async (_req: Request, res: Response, next: NextFunction) => {
   try {

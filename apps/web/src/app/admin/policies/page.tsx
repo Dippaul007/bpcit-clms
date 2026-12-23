@@ -57,7 +57,7 @@ export default function AdminPoliciesPage() {
   };
 
   return (
-    <PortalLayout allowedRoles={["SUPER_ADMIN"]} portalTitle="Super Admin Portal">
+    <PortalLayout allowedRoles={["SUPER_ADMIN", "ADMIN"]} portalTitle="Super Admin Portal">
       <div className="space-y-6">
         <div className="flex items-center gap-2">
           <Settings className="h-6 w-6 text-navy-700 dark:text-blue-400" />

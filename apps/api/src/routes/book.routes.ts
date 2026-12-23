@@ -71,7 +71,7 @@ bookRouter.get("/:id", async (req: Request, res: Response, next: NextFunction) =
 // Create new book catalog entry (Librarian / Super Admin)
 bookRouter.post(
   "/",
-  authorizeRoles(RoleName.LIBRARIAN, RoleName.SUPER_ADMIN),
+  authorizeRoles(RoleName.LIBRARIAN, RoleName.ADMIN, RoleName.SUPER_ADMIN),
   validateBody(createBookCatalogSchema),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -90,7 +90,7 @@ bookRouter.post(
 // Update book catalog metadata
 bookRouter.patch(
   "/:id",
-  authorizeRoles(RoleName.LIBRARIAN, RoleName.SUPER_ADMIN),
+  authorizeRoles(RoleName.LIBRARIAN, RoleName.ADMIN, RoleName.SUPER_ADMIN),
   validateBody(updateBookCatalogSchema),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -109,7 +109,7 @@ bookRouter.patch(
 // Add physical copies to an existing catalog title
 bookRouter.post(
   "/:id/copies",
-  authorizeRoles(RoleName.LIBRARIAN, RoleName.SUPER_ADMIN),
+  authorizeRoles(RoleName.LIBRARIAN, RoleName.ADMIN, RoleName.SUPER_ADMIN),
   validateBody(addCopiesSchema),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -132,7 +132,7 @@ bookRouter.post(
 // Update physical copy status (damaged, lost, maintenance, retired)
 bookRouter.patch(
   "/copies/:copyId",
-  authorizeRoles(RoleName.LIBRARIAN, RoleName.SUPER_ADMIN),
+  authorizeRoles(RoleName.LIBRARIAN, RoleName.ADMIN, RoleName.SUPER_ADMIN),
   validateBody(updateCopyStatusSchema),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -155,7 +155,7 @@ bookRouter.patch(
 // Soft-delete / archive catalog record
 bookRouter.delete(
   "/:id",
-  authorizeRoles(RoleName.LIBRARIAN, RoleName.SUPER_ADMIN),
+  authorizeRoles(RoleName.LIBRARIAN, RoleName.ADMIN, RoleName.SUPER_ADMIN),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       await bookService.softDeleteBookCatalog(req.params.id, req.user!.id);

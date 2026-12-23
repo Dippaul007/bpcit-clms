@@ -12,7 +12,7 @@ reservationRouter.use(authenticate);
 reservationRouter.get("/", async (req: Request, res: Response, next: NextFunction) => {
   try {
     const isStaff =
-      req.user!.role === RoleName.LIBRARIAN || req.user!.role === RoleName.SUPER_ADMIN;
+      req.user!.role === RoleName.LIBRARIAN || req.user!.role === RoleName.SUPER_ADMIN || req.user!.role === RoleName.ADMIN;
     const list = await reservationService.listReservations({
       userId: isStaff ? undefined : req.user!.id,
       status: req.query.status as ReservationStatus | undefined,
@@ -52,7 +52,7 @@ reservationRouter.post(
 // Approve reservation (Librarian / Super Admin)
 reservationRouter.patch(
   "/:id/approve",
-  authorizeRoles(RoleName.LIBRARIAN, RoleName.SUPER_ADMIN),
+  authorizeRoles(RoleName.LIBRARIAN, RoleName.ADMIN, RoleName.SUPER_ADMIN),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const updated = await reservationService.approveReservation(req.params.id, req.user!.id);
@@ -70,7 +70,7 @@ reservationRouter.patch(
 // Reject reservation (Librarian / Super Admin)
 reservationRouter.patch(
   "/:id/reject",
-  authorizeRoles(RoleName.LIBRARIAN, RoleName.SUPER_ADMIN),
+  authorizeRoles(RoleName.LIBRARIAN, RoleName.ADMIN, RoleName.SUPER_ADMIN),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const updated = await reservationService.rejectOrCancelReservation(

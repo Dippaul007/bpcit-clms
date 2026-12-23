@@ -23,7 +23,7 @@ announcementRouter.get("/", async (_req: Request, res: Response, next: NextFunct
 
 announcementRouter.post(
   "/",
-  authorizeRoles(RoleName.LIBRARIAN, RoleName.SUPER_ADMIN),
+  authorizeRoles(RoleName.LIBRARIAN, RoleName.ADMIN, RoleName.SUPER_ADMIN),
   validateBody(createAnnouncementSchema),
   async (req: Request, res: Response, next: NextFunction) => {
     try {

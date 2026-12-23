@@ -175,7 +175,7 @@ export default function LibrarianCirculationPage() {
   };
 
   return (
-    <PortalLayout allowedRoles={["LIBRARIAN", "SUPER_ADMIN"]} portalTitle="Librarian Portal">
+    <PortalLayout allowedRoles={["LIBRARIAN", "ADMIN", "SUPER_ADMIN"]} portalTitle="Librarian Portal">
       <div className="space-y-6">
         <div>
           <h2 className="text-xl font-bold text-slate-900 dark:text-white">

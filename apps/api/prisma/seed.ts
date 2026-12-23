@@ -10,6 +10,7 @@ async function main() {
   const roleNames: RoleName[] = [
     RoleName.SUPER_ADMIN,
     RoleName.LIBRARIAN,
+    RoleName.ADMIN,
     RoleName.FACULTY,
     RoleName.STUDENT,
   ];
@@ -303,7 +304,7 @@ async function main() {
 main()
   .catch((e) => {
     console.error("❌ Seed failed:", e);
-    throw e;
+    process.exit(1);
   })
   .finally(async () => {
     await prisma.$disconnect();

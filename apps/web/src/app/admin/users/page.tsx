@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { PortalLayout } from "@/components/PortalLayout";
 import { apiFetch } from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
 
 interface UserRow {
   id: string;
@@ -38,6 +39,9 @@ interface UserRow {
 }
 
 export default function AdminUsersPage() {
+  const { getRoleName } = useAuth();
+  const actorRole = getRoleName();
+  const isSuperAdmin = actorRole === "SUPER_ADMIN";
   const [users, setUsers] = useState<UserRow[]>([]);
   const [q, setQ] = useState("");
   const [selectedUser, setSelectedUser] = useState<UserRow | null>(null);
@@ -75,6 +79,18 @@ export default function AdminUsersPage() {
     await load();
     setSelectedUser((prev) => (prev && prev.id === id ? { ...prev, status: "ACTIVE" } : prev));
   };
+
+  const reject = async (id: string) => {
+    await apiFetch(`/users/${id}/reject`, {
+      method: "PATCH",
+      body: JSON.stringify({}),
+    });
+    await load();
+    setSelectedUser((prev) => (prev && prev.id === id ? { ...prev, status: "REJECTED" } : prev));
+  };
+
+  const canApproveRow = (roleName: string) =>
+    roleName === "ADMIN" ? isSuperAdmin : roleName !== "SUPER_ADMIN";
 
   const openMemberCard = (user: UserRow) => {
     setSelectedUser(user);
@@ -153,7 +169,7 @@ export default function AdminUsersPage() {
   );
 
   return (
-    <PortalLayout allowedRoles={["SUPER_ADMIN"]} portalTitle="Super Admin Portal">
+    <PortalLayout allowedRoles={["SUPER_ADMIN", "ADMIN"]} portalTitle="Super Admin Portal">
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -215,12 +231,24 @@ export default function AdminUsersPage() {
                         View ID Card
                       </button>
                       {u.status === "PENDING_APPROVAL" ? (
-                        <button
-                          onClick={() => approve(u.id)}
-                          className="rounded bg-emerald-600 px-3 py-1 text-xs font-semibold text-white"
-                        >
-                          Approve
-                        </button>
+                        canApproveRow(u.role.name) ? (
+                          <>
+                            <button
+                              onClick={() => approve(u.id)}
+                              className="rounded bg-emerald-600 px-3 py-1 text-xs font-semibold text-white"
+                            >
+                              Approve
+                            </button>
+                            <button
+                              onClick={() => reject(u.id)}
+                              className="rounded bg-red-600 px-3 py-1 text-xs font-semibold text-white"
+                            >
+                              Reject
+                            </button>
+                          </>
+                        ) : (
+                          <span className="text-[11px] text-slate-400">Super Admin only</span>
+                        )
                       ) : u.role.name !== "SUPER_ADMIN" ? (
                         u.status === "ACTIVE" ? (
                           <button
@@ -311,6 +339,12 @@ export default function AdminUsersPage() {
                   Password Management
                 </h4>
               </div>
+              {selectedUser.role.name === "SUPER_ADMIN" && !isSuperAdmin ? (
+                <p className="text-xs text-amber-700 dark:text-amber-300">
+                  Protected account: Admins cannot modify or reset a Super Admin password.
+                </p>
+              ) : (
+                <>
               <p className="mb-3 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
                 For security, existing passwords are stored as one-way encrypted{" "}
                 <span className="font-mono">bcrypt</span> hashes and cannot be viewed in plain text.
@@ -378,6 +412,8 @@ export default function AdminUsersPage() {
                   {resetting ? "Updating Password..." : "Set New Password"}
                 </button>
               </form>
+                </>
+              )}
             </div>
           </div>
         </div>

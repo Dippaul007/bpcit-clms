@@ -7,6 +7,8 @@ export const OTP_EXPIRY_MINUTES = 5;
 export const OTP_RESEND_COOLDOWN_SECONDS = 60;
 export const OTP_MAX_ATTEMPTS = 5;
 export const REGISTRATION_PURPOSE = "STUDENT_REGISTRATION";
+export const LIBRARIAN_REGISTRATION_PURPOSE = "LIBRARIAN_REGISTRATION";
+export const ADMIN_REGISTRATION_PURPOSE = "ADMIN_REGISTRATION";
 
 export function generateSixDigitOtp(): string {
   return String(crypto.randomInt(100000, 1000000));
@@ -34,14 +36,16 @@ export async function issueRegistrationOtp(params: {
   email: string;
   pendingData: Prisma.InputJsonValue;
   ipAddress?: string;
+  purpose?: string;
 }): Promise<{ otp: string; expiresAt: Date }> {
   const normalizedEmail = params.email.trim().toLowerCase();
+  const purpose = params.purpose || REGISTRATION_PURPOSE;
   const now = Date.now();
 
   const existing = await prisma.emailOtpVerification.findFirst({
     where: {
       email: normalizedEmail,
-      purpose: REGISTRATION_PURPOSE,
+      purpose,
       consumedAt: null,
     },
     orderBy: { createdAt: "desc" },
@@ -75,7 +79,7 @@ export async function issueRegistrationOtp(params: {
     await prisma.emailOtpVerification.create({
       data: {
         email: normalizedEmail,
-        purpose: REGISTRATION_PURPOSE,
+        purpose,
         otpHash,
         attempts: 0,
         maxAttempts: OTP_MAX_ATTEMPTS,
@@ -94,13 +98,17 @@ export async function issueRegistrationOtp(params: {
  * Verifies a 6-digit OTP and marks it consumed atomically.
  * Returns the stored pending registration payload.
  */
-export async function verifyAndConsumeRegistrationOtp(email: string, otp: string) {
+export async function verifyAndConsumeRegistrationOtp(
+  email: string,
+  otp: string,
+  purpose: string = REGISTRATION_PURPOSE
+) {
   const normalizedEmail = email.trim().toLowerCase();
 
   const record = await prisma.emailOtpVerification.findFirst({
     where: {
       email: normalizedEmail,
-      purpose: REGISTRATION_PURPOSE,
+      purpose,
       consumedAt: null,
     },
     orderBy: { createdAt: "desc" },
@@ -147,12 +155,16 @@ export async function verifyAndConsumeRegistrationOtp(email: string, otp: string
 /**
  * Re-issues an OTP for an existing unconsumed registration request (enforcing 60s cooldown).
  */
-export async function refreshPendingRegistrationOtp(email: string, ipAddress?: string) {
+export async function refreshPendingRegistrationOtp(
+  email: string,
+  ipAddress?: string,
+  purpose: string = REGISTRATION_PURPOSE
+) {
   const normalizedEmail = email.trim().toLowerCase();
   const existing = await prisma.emailOtpVerification.findFirst({
     where: {
       email: normalizedEmail,
-      purpose: REGISTRATION_PURPOSE,
+      purpose,
       consumedAt: null,
     },
     orderBy: { createdAt: "desc" },

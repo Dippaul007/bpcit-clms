@@ -24,23 +24,30 @@ const ROLE_OPTIONS: Array<{
 }> = [
   {
     value: "SUPER_ADMIN",
+    label: "Super Admin",
+    fieldLabel: "College Email",
+    placeholder: "superadmin@hetc.ac.in",
+    icon: ShieldCheck,
+  },
+  {
+    value: "ADMIN",
     label: "Admin",
     fieldLabel: "College Email",
-    placeholder: "admin@bpcit.ac.in",
+    placeholder: "admin@hetc.ac.in",
     icon: ShieldCheck,
   },
   {
     value: "LIBRARIAN",
     label: "Librarian",
     fieldLabel: "College Email",
-    placeholder: "librarian@bpcit.ac.in",
+    placeholder: "librarian@hetc.ac.in",
     icon: BookOpen,
   },
   {
     value: "STUDENT",
     label: "Student",
     fieldLabel: "College Email or Library Enrollment Number",
-    placeholder: "student1@bpcit.ac.in or CSE-2024-03-015",
+    placeholder: "student1@hetc.ac.in or CSE-2024-03-015",
     icon: GraduationCap,
   },
 ];
@@ -70,7 +77,7 @@ export default function LoginPage() {
   };
 
   const activeRoleOption =
-    ROLE_OPTIONS.find((option) => option.value === selectedRole) ?? ROLE_OPTIONS[2];
+    ROLE_OPTIONS.find((option) => option.value === selectedRole) ?? ROLE_OPTIONS[3];
 
   const onSubmit = async (data: LoginInput) => {
     setServerError(null);
@@ -90,10 +97,10 @@ export default function LoginPage() {
             <Library className="h-6 w-6" />
           </div>
           <h1 className="text-xl font-bold text-slate-900 dark:text-white">
-            BPCIT Central Library
+            HETC Central Library
           </h1>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Bipradas Pal Chowdhury Institute of Technology
+            Hooghly Engineering and Technology College
           </p>
         </div>
 
@@ -112,7 +119,7 @@ export default function LoginPage() {
             <div
               role="radiogroup"
               aria-label="Select account role"
-              className="grid grid-cols-3 gap-2"
+              className="grid grid-cols-2 gap-2 sm:grid-cols-4"
             >
               {ROLE_OPTIONS.map((option) => {
                 const Icon = option.icon;
@@ -191,9 +198,9 @@ export default function LoginPage() {
         </form>
 
         <div className="mt-6 border-t border-slate-200 pt-4 text-center text-sm text-slate-600 dark:border-slate-800 dark:text-slate-400">
-          New BPCIT student?{" "}
+          New to HETC Central Library?{" "}
           <Link href="/register" className="font-semibold text-navy-700 hover:underline dark:text-blue-400">
-            Register for Library Access
+            Register (Student / Librarian / Admin)
           </Link>
         </div>
       </div>

@@ -36,7 +36,7 @@ clearanceRouter.get(
 // Clearance & Archive dashboard metrics (Admin & Librarian)
 clearanceRouter.get(
   "/dashboard",
-  authorizeRoles(RoleName.SUPER_ADMIN, RoleName.LIBRARIAN),
+  authorizeRoles(RoleName.SUPER_ADMIN, RoleName.ADMIN, RoleName.LIBRARIAN),
   async (_req: Request, res: Response, next: NextFunction) => {
     try {
       const data = await clearanceService.getClearanceDashboard();
@@ -54,7 +54,7 @@ clearanceRouter.get(
 // Search active students (or archived students via includeArchived=true)
 clearanceRouter.get(
   "/students",
-  authorizeRoles(RoleName.SUPER_ADMIN, RoleName.LIBRARIAN),
+  authorizeRoles(RoleName.SUPER_ADMIN, RoleName.ADMIN, RoleName.LIBRARIAN),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const result = await clearanceService.searchStudentsForClearance({
@@ -82,7 +82,7 @@ clearanceRouter.get(
 // Check live clearance eligibility for a student
 clearanceRouter.get(
   "/eligibility/:studentId",
-  authorizeRoles(RoleName.SUPER_ADMIN, RoleName.LIBRARIAN),
+  authorizeRoles(RoleName.SUPER_ADMIN, RoleName.ADMIN, RoleName.LIBRARIAN),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const data = await clearanceService.checkStudentClearanceEligibility(
@@ -102,11 +102,11 @@ clearanceRouter.get(
 // Complete final clearance & archive student + update year-wise Excel archive
 clearanceRouter.post(
   "/complete",
-  authorizeRoles(RoleName.SUPER_ADMIN, RoleName.LIBRARIAN),
+  authorizeRoles(RoleName.SUPER_ADMIN, RoleName.ADMIN, RoleName.LIBRARIAN),
   validateBody(completeClearanceSchema),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      if (req.body.allowException && req.user!.role !== RoleName.SUPER_ADMIN) {
+      if (req.body.allowException && req.user!.role !== RoleName.SUPER_ADMIN && req.user!.role !== RoleName.ADMIN) {
         throw ApiError.forbidden("Only an Admin can approve exception clearance.");
       }
       const actorUser = await prisma.user.findUnique({
@@ -132,7 +132,7 @@ clearanceRouter.post(
 // Authorized correction of clearance record (Admin only)
 clearanceRouter.patch(
   "/records/:clearanceId",
-  authorizeRoles(RoleName.SUPER_ADMIN),
+  authorizeRoles(RoleName.SUPER_ADMIN, RoleName.ADMIN),
   validateBody(updateClearanceSchema),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -159,7 +159,7 @@ clearanceRouter.patch(
 // Explicit audited reactivation of an archived student (Admin only)
 clearanceRouter.post(
   "/records/:clearanceId/reactivate",
-  authorizeRoles(RoleName.SUPER_ADMIN),
+  authorizeRoles(RoleName.SUPER_ADMIN, RoleName.ADMIN),
   validateBody(reactivateStudentSchema),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -182,7 +182,7 @@ clearanceRouter.post(
 // List all year-wise Excel archives and export statuses
 clearanceRouter.get(
   "/archives",
-  authorizeRoles(RoleName.SUPER_ADMIN, RoleName.LIBRARIAN),
+  authorizeRoles(RoleName.SUPER_ADMIN, RoleName.ADMIN, RoleName.LIBRARIAN),
   async (_req: Request, res: Response, next: NextFunction) => {
     try {
       const data = await archiveService.listYearlyArchives();
@@ -200,7 +200,7 @@ clearanceRouter.get(
 // Regenerate / safely retry a year-wise Excel archive (Admin & authorized Librarian)
 clearanceRouter.post(
   "/archives/:passingOutYear/regenerate",
-  authorizeRoles(RoleName.SUPER_ADMIN, RoleName.LIBRARIAN),
+  authorizeRoles(RoleName.SUPER_ADMIN, RoleName.ADMIN, RoleName.LIBRARIAN),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const year = Number(req.params.passingOutYear);
@@ -225,7 +225,7 @@ clearanceRouter.post(
 // Download a year-wise Excel archive (Admin only)
 clearanceRouter.get(
   "/archives/:passingOutYear/download",
-  authorizeRoles(RoleName.SUPER_ADMIN),
+  authorizeRoles(RoleName.SUPER_ADMIN, RoleName.ADMIN),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const year = Number(req.params.passingOutYear);

@@ -33,7 +33,7 @@ export default function AdminDashboardPage() {
   }, []);
 
   return (
-    <PortalLayout allowedRoles={["SUPER_ADMIN"]} portalTitle="Super Admin Portal">
+    <PortalLayout allowedRoles={["SUPER_ADMIN", "ADMIN"]} portalTitle="Super Admin Portal">
       <div className="space-y-6">
         <div>
           <h2 className="text-xl font-bold text-slate-900 dark:text-white">

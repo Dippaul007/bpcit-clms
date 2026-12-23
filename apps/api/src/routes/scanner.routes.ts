@@ -16,7 +16,7 @@ const identifySchema = z.object({
 // Identify physical book copy from USB scanner, camera QR/barcode, or manual Copy ID
 scannerRouter.post(
   "/identify",
-  authorizeRoles(RoleName.LIBRARIAN, RoleName.SUPER_ADMIN),
+  authorizeRoles(RoleName.LIBRARIAN, RoleName.ADMIN, RoleName.SUPER_ADMIN),
   validateBody(identifySchema),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -35,7 +35,7 @@ scannerRouter.post(
 // Identify student from ID card Code 128 barcode or permanent enrollment number
 scannerRouter.post(
   "/identify-student",
-  authorizeRoles(RoleName.LIBRARIAN, RoleName.SUPER_ADMIN),
+  authorizeRoles(RoleName.LIBRARIAN, RoleName.ADMIN, RoleName.SUPER_ADMIN),
   validateBody(identifySchema),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -58,7 +58,7 @@ scannerRouter.get(
     try {
       const isStaff =
         req.user!.role === RoleName.LIBRARIAN ||
-        req.user!.role === RoleName.SUPER_ADMIN;
+        req.user!.role === RoleName.SUPER_ADMIN || req.user!.role === RoleName.ADMIN;
       const targetId =
         req.params.studentId === "me" ? req.user!.id : req.params.studentId;
 
@@ -85,7 +85,7 @@ scannerRouter.get(
 // Generate printable Code128 Barcode + QR Code labels for all copies of a book
 scannerRouter.get(
   "/labels/:catalogId",
-  authorizeRoles(RoleName.LIBRARIAN, RoleName.SUPER_ADMIN),
+  authorizeRoles(RoleName.LIBRARIAN, RoleName.ADMIN, RoleName.SUPER_ADMIN),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const data = await scannerService.getPrintableLabelsForCatalog(req.params.catalogId);
