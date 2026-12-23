@@ -119,7 +119,7 @@ export default function LoginPage() {
             <div
               role="radiogroup"
               aria-label="Select account role"
-              className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+              className="grid grid-cols-2 gap-3"
             >
               {ROLE_OPTIONS.map((option) => {
                 const Icon = option.icon;
@@ -131,7 +131,7 @@ export default function LoginPage() {
                     role="radio"
                     aria-checked={isSelected}
                     onClick={() => handleRoleSelect(option.value)}
-                    className={`flex flex-col items-center justify-center gap-1.5 rounded-xl border px-2 py-3 text-xs font-semibold transition focus:outline-none focus:ring-2 focus:ring-navy-700/30 sm:text-sm ${
+                    className={`flex flex-col items-center justify-center gap-1.5 min-h-[76px] rounded-xl border px-3 py-3.5 text-sm font-semibold whitespace-nowrap transition focus:outline-none focus:ring-2 focus:ring-navy-700/30 sm:text-sm ${
                       isSelected
                         ? "border-navy-800 bg-navy-800 text-white shadow-md dark:border-blue-500 dark:bg-navy-700"
                         : "border-slate-200 bg-slate-50 text-slate-600 hover:border-navy-300 hover:bg-slate-100 hover:text-navy-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-slate-500"
