@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import bcrypt from "bcryptjs";
 import { AccountStatus, RoleName } from "@prisma/client";
 import type {
@@ -24,7 +25,7 @@ import {
   OTP_EXPIRY_MINUTES,
   OTP_RESEND_COOLDOWN_SECONDS,
 } from "./otp.service";
-import { sendRegistrationOtpEmail } from "./email.service";
+import { sendRegistrationOtpEmail, sendPasswordResetOtpEmail } from "./email.service";
 
 const MAX_FAILED_LOGIN_ATTEMPTS = 5;
 const LOCKOUT_DURATION_MS = 15 * 60 * 1000; // 15 minutes
@@ -73,7 +74,7 @@ export async function registerStudent(input: RegisterStudentInput, meta: Request
         studentProfile: {
           create: {
             studentCode,
-            enrollmentNumber: input.enrollmentNumber ?? "",
+            enrollmentNumber: input.enrollmentNumber ?? studentCode,
             departmentId: input.departmentId,
             courseId: input.courseId,
             semesterId: input.semesterId,
@@ -587,51 +588,92 @@ export async function logout(rawRefreshToken: string, actorId?: string) {
   }
 }
 
+const PASSWORD_RESET_OTP_EXPIRY_MINUTES = 15;
+
 export async function requestPasswordReset(email: string, meta: RequestMeta) {
-  const user = await prisma.user.findUnique({ where: { email } });
+  const normalizedEmail = email.trim().toLowerCase();
+  const user = await prisma.user.findUnique({ where: { email: normalizedEmail } });
   if (!user || user.deletedAt) {
     // Always return success to avoid email enumeration
-    return { sent: true };
+    return {
+      sent: true,
+      expiresInMinutes: PASSWORD_RESET_OTP_EXPIRY_MINUTES,
+      resendCooldownSeconds: OTP_RESEND_COOLDOWN_SECONDS,
+    };
   }
 
-  const rawToken = generateRandomToken(32);
-  const tokenHash = hashToken(rawToken);
+  const otp = String(crypto.randomInt(0, 1000000)).padStart(6, "0");
+  const tokenHash = hashToken(`pwreset:${user.id}:${normalizedEmail}:${otp}`);
+
+  // Invalidate any previous unused reset OTPs for this user
+  await prisma.passwordResetToken.updateMany({
+    where: { userId: user.id, usedAt: null },
+    data: { usedAt: new Date() },
+  });
 
   await prisma.passwordResetToken.create({
     data: {
       userId: user.id,
       tokenHash,
-      expiresAt: new Date(Date.now() + 15 * 60 * 1000), // 15 minutes
+      expiresAt: new Date(Date.now() + PASSWORD_RESET_OTP_EXPIRY_MINUTES * 60 * 1000),
     },
+  });
+
+  await sendPasswordResetOtpEmail({
+    to: user.email,
+    fullName: user.fullName,
+    otp,
+    expiresInMinutes: PASSWORD_RESET_OTP_EXPIRY_MINUTES,
   });
 
   await recordAuditLog({
     actorId: user.id,
-    action: "PASSWORD_RESET_REQUESTED",
+    action: "PASSWORD_RESET_OTP_SENT",
     entityType: "User",
     entityId: user.id,
     ipAddress: meta.ipAddress,
     userAgent: meta.userAgent,
   });
 
-  // In development, return token so you can test without SMTP configured
   return {
     sent: true,
-    ...(env.NODE_ENV !== "production" ? { devResetToken: rawToken } : {}),
+    expiresInMinutes: PASSWORD_RESET_OTP_EXPIRY_MINUTES,
+    resendCooldownSeconds: OTP_RESEND_COOLDOWN_SECONDS,
   };
 }
 
-export async function resetPassword(rawToken: string, newPassword: string, meta: RequestMeta) {
-  const tokenHash = hashToken(rawToken);
-  const record = await prisma.passwordResetToken.findUnique({
-    where: { tokenHash },
-  });
+export async function resetPassword(
+  input: { email?: string; otp?: string; token?: string; newPassword: string },
+  meta: RequestMeta
+) {
+  let record: { id: string; userId: string; usedAt: Date | null; expiresAt: Date } | null = null;
 
-  if (!record || record.usedAt || record.expiresAt < new Date()) {
-    throw ApiError.badRequest("Invalid or expired password reset token");
+  if (input.email && input.otp) {
+    const normalizedEmail = input.email.trim().toLowerCase();
+    const user = await prisma.user.findUnique({ where: { email: normalizedEmail } });
+    if (!user || user.deletedAt) {
+      throw ApiError.badRequest("Invalid or expired password reset OTP");
+    }
+    const tokenHash = hashToken(`pwreset:${user.id}:${normalizedEmail}:${input.otp.trim()}`);
+    record = await prisma.passwordResetToken.findFirst({
+      where: {
+        userId: user.id,
+        tokenHash,
+        usedAt: null,
+      },
+    });
+  } else if (input.token) {
+    const tokenHash = hashToken(input.token);
+    record = await prisma.passwordResetToken.findUnique({
+      where: { tokenHash },
+    });
   }
 
-  const passwordHash = await bcrypt.hash(newPassword, 12);
+  if (!record || record.usedAt || record.expiresAt < new Date()) {
+    throw ApiError.badRequest("Invalid or expired password reset OTP");
+  }
+
+  const passwordHash = await bcrypt.hash(input.newPassword, 12);
 
   await prisma.$transaction([
     prisma.user.update({

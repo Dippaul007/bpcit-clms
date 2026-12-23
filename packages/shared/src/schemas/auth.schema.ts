@@ -58,10 +58,20 @@ export const forgotPasswordSchema = z.object({
   email: z.string().trim().email("Valid email is required").toLowerCase(),
 });
 
-export const resetPasswordSchema = z.object({
-  token: z.string().min(1, "Reset token is required"),
-  newPassword: passwordRule,
-});
+export const resetPasswordSchema = z
+  .object({
+    email: z.string().trim().email("Valid email is required").toLowerCase().optional(),
+    otp: z.string().trim().regex(/^\d{6}$/, "OTP must be a 6-digit number").optional(),
+    token: z.string().min(1, "Reset token is required").optional(),
+    newPassword: passwordRule,
+  })
+  .refine(
+    (data) => Boolean((data.email && data.otp) || data.token),
+    {
+      message: "Provide your email and 6-digit OTP (or a valid reset token)",
+      path: ["otp"],
+    }
+  );
 
 export const changePasswordSchema = z.object({
   currentPassword: z.string().min(1, "Current password is required"),

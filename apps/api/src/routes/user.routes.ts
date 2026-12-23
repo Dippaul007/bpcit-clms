@@ -1,6 +1,8 @@
 import { Router, Request, Response, NextFunction } from "express";
 import { AccountStatus, RoleName } from "@prisma/client";
+import bcrypt from "bcryptjs";
 import { z } from "zod";
+import { passwordRule } from "@bpcit-clms/shared";
 import { prisma } from "../config/prisma";
 import { authenticate, authorizeRoles } from "../middleware/auth";
 import { validateBody } from "../middleware/validate";
@@ -39,13 +41,16 @@ userRouter.get(
           fullName: true,
           phone: true,
           status: true,
+          lastLoginAt: true,
           createdAt: true,
           role: { select: { name: true } },
           studentProfile: {
             select: {
               studentCode: true,
               enrollmentNumber: true,
-              department: { select: { code: true } },
+              admissionYear: true,
+              classRollNumber: true,
+              department: { select: { code: true, name: true } },
             },
           },
         },
@@ -188,6 +193,53 @@ userRouter.patch(
       res.status(200).json({
         success: true,
         message: `User status updated to ${newStatus}`,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+const adminResetPasswordSchema = z.object({
+  newPassword: passwordRule,
+});
+
+// Super Admin: securely set/reset a user's password (never returns plaintext/hash)
+userRouter.patch(
+  "/:id/reset-password",
+  authorizeRoles(RoleName.SUPER_ADMIN),
+  validateBody(adminResetPasswordSchema),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const targetUser = await prisma.user.findUnique({ where: { id: req.params.id } });
+      if (!targetUser || targetUser.deletedAt) {
+        throw ApiError.notFound("User not found");
+      }
+
+      const passwordHash = await bcrypt.hash(req.body.newPassword, 12);
+
+      await prisma.$transaction([
+        prisma.user.update({
+          where: { id: targetUser.id },
+          data: { passwordHash, failedLoginAttempts: 0, lockedUntil: null },
+        }),
+        prisma.session.updateMany({
+          where: { userId: targetUser.id, isRevoked: false },
+          data: { isRevoked: true },
+        }),
+      ]);
+
+      await recordAuditLog({
+        actorId: req.user!.id,
+        action: "ADMIN_PASSWORD_RESET",
+        entityType: "User",
+        entityId: targetUser.id,
+        ipAddress: req.ip,
+      });
+
+      res.status(200).json({
+        success: true,
+        message: `Password updated for ${targetUser.fullName}. Existing sessions were revoked.`,
       });
     } catch (err) {
       next(err);

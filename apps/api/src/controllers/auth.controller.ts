@@ -97,7 +97,7 @@ export async function forgotPasswordHandler(req: Request, res: Response, next: N
     const result = await authService.requestPasswordReset(req.body.email, getMeta(req));
     res.status(200).json({
       success: true,
-      message: "If an account exists with that email, password reset instructions have been sent.",
+      message: "If an account exists with that email, a 6-digit password reset OTP has been sent.",
       data: result,
     });
   } catch (err) {
@@ -107,7 +107,7 @@ export async function forgotPasswordHandler(req: Request, res: Response, next: N
 
 export async function resetPasswordHandler(req: Request, res: Response, next: NextFunction) {
   try {
-    await authService.resetPassword(req.body.token, req.body.newPassword, getMeta(req));
+    await authService.resetPassword(req.body, getMeta(req));
     res.status(200).json({
       success: true,
       message: "Password reset successful. Please log in with your new password.",
