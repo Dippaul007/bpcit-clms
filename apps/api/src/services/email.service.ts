@@ -1,8 +1,15 @@
 import { env } from "../config/env";
 import { ApiError } from "../utils/apiError";
 
+function getResendApiKey(): string | undefined {
+  return process.env.RESEND_API_KEY?.trim() || undefined;
+}
+
 export function isSmtpConfigured(): boolean {
-  return Boolean(env.SMTP_HOST && env.SMTP_PORT && env.SMTP_USER && env.SMTP_PASS && env.EMAIL_FROM);
+  return Boolean(
+    getResendApiKey() ||
+      (env.SMTP_HOST && env.SMTP_PORT && env.SMTP_USER && env.SMTP_PASS && env.EMAIL_FROM)
+  );
 }
 
 interface SmtpTransporter {
@@ -15,12 +22,20 @@ interface SmtpTransporter {
   }): Promise<unknown>;
 }
 
+let cachedTransporter: SmtpTransporter | null = null;
+let cachedTransportKey = "";
+
 function createTransporter(): SmtpTransporter {
-  if (!isSmtpConfigured()) {
+  if (!env.SMTP_HOST || !env.SMTP_PORT || !env.SMTP_USER || !env.SMTP_PASS || !env.EMAIL_FROM) {
     throw new ApiError(
       503,
-      "Email OTP service is not configured yet. Please set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, and EMAIL_FROM on the server."
+      "Email OTP service is not configured yet. Set RESEND_API_KEY (recommended on Railway) or SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, and EMAIL_FROM on the server."
     );
+  }
+
+  const key = `${env.SMTP_HOST}:${env.SMTP_PORT}:${env.SMTP_SECURE}:${env.SMTP_USER}`;
+  if (cachedTransporter && cachedTransportKey === key) {
+    return cachedTransporter;
   }
 
   // Loaded dynamically so existing builds without nodemailer installed still compile cleanly
@@ -35,15 +50,93 @@ function createTransporter(): SmtpTransporter {
     );
   }
 
-  return nodemailerModule.createTransport({
+  cachedTransporter = nodemailerModule.createTransport({
+    pool: true,
+    maxConnections: 3,
+    maxMessages: 50,
     host: env.SMTP_HOST,
     port: env.SMTP_PORT,
     secure: Boolean(env.SMTP_SECURE),
+    connectionTimeout: 8000,
+    greetingTimeout: 8000,
+    socketTimeout: 10000,
     auth: {
       user: env.SMTP_USER,
       pass: env.SMTP_PASS,
     },
   });
+  cachedTransportKey = key;
+  return cachedTransporter;
+}
+
+async function deliverEmail(options: {
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+}): Promise<void> {
+  const resendApiKey = getResendApiKey();
+  const rawFrom = process.env.RESEND_FROM?.trim() || env.EMAIL_FROM || "";
+  const isConsumerDomain = /@(gmail|yahoo|outlook|hotmail)\./i.test(rawFrom);
+  const fromAddress =
+    !rawFrom || isConsumerDomain
+      ? "BPCIT Central Library <onboarding@resend.dev>"
+      : rawFrom;
+
+  // Fastest path (~200ms over HTTPS port 443 — never blocked on Railway)
+  if (resendApiKey) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    try {
+      const response = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${resendApiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          from: fromAddress,
+          to: [options.to],
+          subject: options.subject,
+          text: options.text,
+          html: options.html,
+        }),
+        signal: controller.signal,
+      });
+      if (!response.ok) {
+        const errText = await response.text().catch(() => "Unknown Resend error");
+        throw new ApiError(502, `Email delivery failed: ${errText}`);
+      }
+      return;
+    } catch (err) {
+      if (err instanceof ApiError) throw err;
+      throw new ApiError(504, "Email service timed out. Please try again.");
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  // Fallback: pooled SMTP with strict 8-10s timeout so requests never hang forever
+  const transporter = createTransporter();
+  try {
+    await transporter.sendMail({
+      from: env.EMAIL_FROM!,
+      to: options.to,
+      subject: options.subject,
+      text: options.text,
+      html: options.html,
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "SMTP error";
+    const isTimeout = /timeout|ETIMEDOUT|ECONNREFUSED|ENETUNREACH/i.test(message);
+    if (isTimeout) {
+      throw new ApiError(
+        504,
+        "SMTP connection timed out (Railway often blocks outbound SMTP ports 465/587). Add RESEND_API_KEY in Railway Variables for instant HTTPS email delivery."
+      );
+    }
+    throw new ApiError(502, `Failed to send email: ${message}`);
+  }
 }
 
 /**
@@ -56,7 +149,6 @@ export async function sendRegistrationOtpEmail(params: {
   otp: string;
   expiresInMinutes: number;
 }): Promise<void> {
-  const transporter = createTransporter();
   const safeName = params.fullName.replace(/[<>]/g, "");
 
   const subject = "BPCIT Central Library — Verify Your Registration OTP";
@@ -97,13 +189,7 @@ export async function sendRegistrationOtpEmail(params: {
     </div>
   `;
 
-  await transporter.sendMail({
-    from: env.EMAIL_FROM!,
-    to: params.to,
-    subject,
-    text,
-    html,
-  });
+  await deliverEmail({ to: params.to, subject, text, html });
 }
 
 /**
@@ -116,7 +202,6 @@ export async function sendPasswordResetOtpEmail(params: {
   otp: string;
   expiresInMinutes: number;
 }): Promise<void> {
-  const transporter = createTransporter();
   const safeName = params.fullName.replace(/[<>]/g, "");
 
   const subject = "BPCIT Central Library — Password Reset OTP";
@@ -157,11 +242,5 @@ export async function sendPasswordResetOtpEmail(params: {
     </div>
   `;
 
-  await transporter.sendMail({
-    from: env.EMAIL_FROM!,
-    to: params.to,
-    subject,
-    text,
-    html,
-  });
+  await deliverEmail({ to: params.to, subject, text, html });
 }
