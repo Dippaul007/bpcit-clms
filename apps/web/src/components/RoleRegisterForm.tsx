@@ -39,8 +39,8 @@ const ROLE_HINTS: Record<RegisterRoleType, string> = {
 };
 
 const INPUT_CLS =
-  "w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 disabled:opacity-60 dark:border-white/15 dark:bg-slate-950/65 dark:text-white dark:focus:border-blue-400 dark:focus:ring-blue-500/25";
-const LABEL_CLS = "mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-200";
+  "w-full rounded-xl border border-[#B8C5DA] bg-white px-3.5 py-2.5 text-sm text-[#0F1E3D] placeholder-[#7A8AA6] outline-none transition focus:border-[#0F1E3D] focus:ring-2 focus:ring-[#0F1E3D]/15 disabled:opacity-60 dark:border-white/15 dark:bg-slate-950/65 dark:text-white dark:placeholder-slate-400 dark:focus:border-blue-400 dark:focus:ring-blue-500/25";
+const LABEL_CLS = "mb-1.5 block text-xs font-semibold text-[#0F1E3D] dark:text-slate-200";
 
 interface RoleRegisterFormProps {
   role: RegisterRoleType;
@@ -275,7 +275,7 @@ export function RoleRegisterForm({ role, onSwitchToLogin }: RoleRegisterFormProp
 
   return (
     <div>
-      <p className="mb-4 text-center text-xs text-blue-700 dark:text-blue-200/80">{ROLE_HINTS[role]}</p>
+      <p className="mb-4 text-center text-xs text-[#3B4C6B] dark:text-blue-200/80">{ROLE_HINTS[role]}</p>
 
       {error && (
         <div className="mb-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-400/30 dark:bg-red-500/15 dark:text-red-200">
@@ -469,7 +469,7 @@ export function RoleRegisterForm({ role, onSwitchToLogin }: RoleRegisterFormProp
               (role === "STUDENT" &&
                 (loadingStructure || !departmentId || !courseId || !semesterId))
             }
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-900/40 transition hover:from-blue-500 hover:to-indigo-500 disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0F1E3D] px-4 py-3 text-sm font-semibold text-white shadow-md shadow-[#0F1E3D]/25 transition hover:bg-[#1A3365] dark:bg-blue-600 dark:hover:bg-blue-500 disabled:opacity-60"
           >
             {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
             {submitting ? "Sending OTP..." : "Send Verification OTP"}
@@ -479,12 +479,12 @@ export function RoleRegisterForm({ role, onSwitchToLogin }: RoleRegisterFormProp
 
       {step === "otp" && (
         <form onSubmit={handleVerifyOtp} className="space-y-4">
-          <div className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-center dark:border-blue-400/25 dark:bg-blue-500/10">
-            <MailCheck className="mx-auto mb-2 h-8 w-8 text-blue-600 dark:text-sky-400" />
+          <div className="rounded-xl border border-[#CBD5E6] bg-[#EEF3F9] p-4 text-center dark:border-blue-400/25 dark:bg-blue-500/10">
+            <MailCheck className="mx-auto mb-2 h-8 w-8 text-[#0F1E3D] dark:text-blue-300" />
             <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
               Enter the 6-digit OTP sent to
             </p>
-            <p className="mt-0.5 text-sm font-semibold text-blue-700 dark:text-sky-300">{email}</p>
+            <p className="mt-0.5 text-sm font-semibold text-[#0F1E3D] dark:text-blue-300">{email}</p>
           </div>
 
           <input
@@ -495,13 +495,13 @@ export function RoleRegisterForm({ role, onSwitchToLogin }: RoleRegisterFormProp
             value={otp}
             onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
             placeholder="000000"
-            className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-center font-mono text-2xl font-bold tracking-[0.5em] text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 dark:border-white/15 dark:bg-slate-950/70 dark:text-white dark:focus:border-blue-400 dark:focus:ring-blue-500/25"
+            className="w-full rounded-xl border border-[#B8C5DA] bg-white px-4 py-3 text-center font-mono text-2xl font-bold tracking-[0.5em] text-[#0F1E3D] outline-none focus:border-[#0F1E3D] focus:ring-2 focus:ring-[#0F1E3D]/15 dark:border-white/15 dark:bg-slate-950/70 dark:text-white dark:focus:border-blue-400 dark:focus:ring-blue-500/25"
           />
 
           <button
             type="submit"
             disabled={submitting || otp.length !== 6}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-900/40 transition hover:from-blue-500 hover:to-indigo-500 disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0F1E3D] px-4 py-3 text-sm font-semibold text-white shadow-md shadow-[#0F1E3D]/25 transition hover:bg-[#1A3365] dark:bg-blue-600 dark:hover:bg-blue-500 disabled:opacity-60"
           >
             {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
             Verify Email &amp; Complete Registration
@@ -512,7 +512,7 @@ export function RoleRegisterForm({ role, onSwitchToLogin }: RoleRegisterFormProp
               type="button"
               disabled={cooldown > 0}
               onClick={handleResendOtp}
-              className="font-semibold text-blue-700 hover:underline disabled:text-slate-400 dark:text-sky-400 dark:disabled:text-slate-500"
+              className="font-semibold text-[#0F1E3D] hover:underline disabled:text-[#7A8AA6] dark:text-blue-300 dark:disabled:text-slate-500"
             >
               {cooldown > 0 ? `Resend OTP in ${cooldown}s` : "Resend OTP"}
             </button>
@@ -522,20 +522,20 @@ export function RoleRegisterForm({ role, onSwitchToLogin }: RoleRegisterFormProp
 
       {step === "done" && (
         <div className="space-y-4 text-center">
-          <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600 dark:text-emerald-400" />
-          <h3 className="text-lg font-bold text-slate-900 dark:text-white">Email Verified!</h3>
+          <CheckCircle2 className="mx-auto h-12 w-12 text-[#0F1E3D] dark:text-blue-300" />
+          <h3 className="text-lg font-bold text-[#0F1E3D] dark:text-white">Email Verified!</h3>
           {enrollmentNumber && (
-            <div className="rounded-xl border border-slate-200 bg-slate-100 p-3 dark:border-white/10 dark:bg-slate-950/60">
+            <div className="rounded-xl border border-[#CBD5E6] bg-[#EEF3F9] p-3 dark:border-white/10 dark:bg-slate-950/60">
               <p className="text-xs text-slate-500 dark:text-slate-400">Permanent Library Enrollment Number</p>
-              <p className="mt-1 font-mono text-lg font-bold text-blue-700 dark:text-sky-300">
+              <p className="mt-1 font-mono text-lg font-bold text-[#0F1E3D] dark:text-blue-300">
                 {enrollmentNumber}
               </p>
             </div>
           )}
           {employeeCode && (
-            <div className="rounded-xl border border-slate-200 bg-slate-100 p-3 dark:border-white/10 dark:bg-slate-950/60">
+            <div className="rounded-xl border border-[#CBD5E6] bg-[#EEF3F9] p-3 dark:border-white/10 dark:bg-slate-950/60">
               <p className="text-xs text-slate-500 dark:text-slate-400">Staff Employee Code</p>
-              <p className="mt-1 font-mono text-lg font-bold text-blue-700 dark:text-sky-300">
+              <p className="mt-1 font-mono text-lg font-bold text-[#0F1E3D] dark:text-blue-300">
                 {employeeCode}
               </p>
             </div>
@@ -550,7 +550,7 @@ export function RoleRegisterForm({ role, onSwitchToLogin }: RoleRegisterFormProp
           <button
             type="button"
             onClick={onSwitchToLogin}
-            className="inline-flex w-full items-center justify-center rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-3 text-sm font-semibold text-white hover:from-blue-500 hover:to-indigo-500"
+            className="inline-flex w-full items-center justify-center rounded-xl bg-[#0F1E3D] px-4 py-3 text-sm font-semibold text-white hover:bg-[#1A3365] dark:bg-blue-600 dark:hover:bg-blue-500"
           >
             Go to Login
           </button>
