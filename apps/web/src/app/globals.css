@@ -20,3 +20,168 @@ body {
   animation-duration: 180ms;
   animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 }
+
+/* html5-qrcode camera scanner — clean Light & Dark styling on web and Android app */
+html.dark {
+  color-scheme: dark;
+}
+
+#bpcit-camera-reader {
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 0.75rem !important;
+  background-color: #f8fafc !important;
+  padding: 1.25rem 1rem !important;
+  text-align: center !important;
+  color: #0f172a !important;
+}
+
+html.dark #bpcit-camera-reader {
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  background-color: #0b1329 !important;
+  color: #e2e8f0 !important;
+}
+
+#bpcit-camera-reader__scan_region {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-height: 110px !important;
+  margin-bottom: 0.5rem !important;
+}
+
+#bpcit-camera-reader__scan_region img {
+  display: block !important;
+  margin: 0 auto 0.5rem auto !important;
+  opacity: 0.8 !important;
+}
+
+html.dark #bpcit-camera-reader__scan_region img,
+html.dark #bpcit-camera-reader img[alt="Info icon"] {
+  filter: invert(1) brightness(1.15) !important;
+  opacity: 0.85 !important;
+}
+
+#bpcit-camera-reader__dashboard {
+  padding: 0.5rem 0 0 0 !important;
+}
+
+#bpcit-camera-reader__dashboard_section,
+#bpcit-camera-reader__dashboard_section_csr {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 0.75rem !important;
+}
+
+#bpcit-camera-reader__dashboard_section_csr > span {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 0.5rem !important;
+  width: 100% !important;
+  margin: 0 !important;
+  font-size: 0.8125rem !important;
+  font-weight: 500 !important;
+}
+
+#bpcit-camera-reader select {
+  width: 100% !important;
+  max-width: 18rem !important;
+  padding: 0.625rem 0.875rem !important;
+  border-radius: 0.625rem !important;
+  border: 1px solid #cbd5e1 !important;
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  font-size: 0.8125rem !important;
+  font-weight: 500 !important;
+  outline: none !important;
+}
+
+html.dark #bpcit-camera-reader select {
+  border-color: rgba(255, 255, 255, 0.2) !important;
+  background-color: #162244 !important;
+  color: #f1f5f9 !important;
+}
+
+#bpcit-camera-reader button,
+#html5-qrcode-button-camera-start,
+#html5-qrcode-button-camera-stop,
+#html5-qrcode-button-camera-permission,
+#html5-qrcode-button-file-selection {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  max-width: 18rem !important;
+  padding: 0.7rem 1.25rem !important;
+  margin: 0.25rem auto !important;
+  border-radius: 0.625rem !important;
+  border: none !important;
+  background-color: #0f1e4d !important;
+  color: #ffffff !important;
+  font-size: 0.875rem !important;
+  font-weight: 600 !important;
+  line-height: 1.25 !important;
+  cursor: pointer !important;
+  box-shadow: 0 4px 12px rgba(15, 30, 77, 0.25) !important;
+  transition: background-color 150ms ease, transform 120ms ease !important;
+}
+
+#bpcit-camera-reader button:hover,
+#html5-qrcode-button-camera-start:hover,
+#html5-qrcode-button-camera-stop:hover,
+#html5-qrcode-button-camera-permission:hover {
+  background-color: #182d6b !important;
+}
+
+html.dark #bpcit-camera-reader button,
+html.dark #html5-qrcode-button-camera-start,
+html.dark #html5-qrcode-button-camera-stop,
+html.dark #html5-qrcode-button-camera-permission,
+html.dark #html5-qrcode-button-file-selection {
+  background-color: #2563eb !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35) !important;
+}
+
+html.dark #bpcit-camera-reader button:hover,
+html.dark #html5-qrcode-button-camera-start:hover {
+  background-color: #1d4ed8 !important;
+}
+
+#bpcit-camera-reader__dashboard_section_swaplink,
+#bpcit-camera-reader a {
+  display: inline-block !important;
+  margin-top: 0.5rem !important;
+  padding: 0.45rem 0.9rem !important;
+  border-radius: 0.5rem !important;
+  border: 1px solid #cbd5e1 !important;
+  background-color: #ffffff !important;
+  color: #0f1e4d !important;
+  font-size: 0.8125rem !important;
+  font-weight: 600 !important;
+  text-decoration: none !important;
+}
+
+html.dark #bpcit-camera-reader__dashboard_section_swaplink,
+html.dark #bpcit-camera-reader a {
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  background-color: rgba(255, 255, 255, 0.06) !important;
+  color: #93c5fd !important;
+}
+
+#bpcit-camera-reader__header_message {
+  font-size: 0.75rem !important;
+  margin-bottom: 0.5rem !important;
+  color: #475569 !important;
+}
+
+html.dark #bpcit-camera-reader__header_message {
+  color: #94a3b8 !important;
+}
+
+#bpcit-camera-reader video {
+  border-radius: 0.625rem !important;
+  max-width: 100% !important;
+}
