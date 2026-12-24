@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { loginSchema, type LoginInput, type LoginRole } from "@bpcit-clms/shared";
@@ -12,50 +13,90 @@ import {
   ShieldCheck,
   BookOpen,
   GraduationCap,
+  ArrowLeft,
 } from "lucide-react";
-import { useAuth } from "@/context/AuthContext";
+import { useAuth, getPortalHome } from "@/context/AuthContext";
+import { RoleSelectionScreen } from "@/components/RoleSelectionScreen";
+import { RoleRegisterForm, type RegisterRoleType } from "@/components/RoleRegisterForm";
 
-const ROLE_OPTIONS: Array<{
-  value: LoginRole;
-  label: string;
-  fieldLabel: string;
-  placeholder: string;
-  icon: React.ComponentType<{ className?: string }>;
-}> = [
+type RoleSlug = "student" | "librarian" | "admin";
+
+const ROLE_CONFIG: Record<
+  RoleSlug,
   {
-    value: "SUPER_ADMIN",
-    label: "Super Admin",
-    fieldLabel: "College Email",
-    placeholder: "superadmin@hetc.ac.in",
-    icon: ShieldCheck,
-  },
-  {
-    value: "ADMIN",
-    label: "Admin",
-    fieldLabel: "College Email",
-    placeholder: "admin@hetc.ac.in",
-    icon: ShieldCheck,
-  },
-  {
-    value: "LIBRARIAN",
-    label: "Librarian",
-    fieldLabel: "College Email",
-    placeholder: "librarian@hetc.ac.in",
-    icon: BookOpen,
-  },
-  {
-    value: "STUDENT",
-    label: "Student",
+    apiRole: LoginRole;
+    registerRole: RegisterRoleType;
+    loginTitle: string;
+    registerTitle: string;
+    subtitle: string;
+    fieldLabel: string;
+    placeholder: string;
+    buttonLabel: string;
+    icon: React.ComponentType<{ className?: string }>;
+    iconWrap: string;
+  }
+> = {
+  student: {
+    apiRole: "STUDENT",
+    registerRole: "STUDENT",
+    loginTitle: "Student Login",
+    registerTitle: "Student Registration",
+    subtitle: "Sign in with your college email or library enrollment number",
     fieldLabel: "College Email or Library Enrollment Number",
     placeholder: "student1@hetc.ac.in or CSE-2024-03-015",
+    buttonLabel: "Sign In as Student",
     icon: GraduationCap,
+    iconWrap: "bg-sky-500/15 text-sky-400 ring-sky-400/25",
   },
-];
+  librarian: {
+    apiRole: "LIBRARIAN",
+    registerRole: "LIBRARIAN",
+    loginTitle: "Librarian Login",
+    registerTitle: "Librarian Registration",
+    subtitle: "Access library operations and catalog management",
+    fieldLabel: "College Email",
+    placeholder: "librarian@hetc.ac.in",
+    buttonLabel: "Sign In as Librarian",
+    icon: BookOpen,
+    iconWrap: "bg-blue-500/15 text-blue-400 ring-blue-400/25",
+  },
+  admin: {
+    apiRole: "ADMIN_PORTAL",
+    registerRole: "ADMIN",
+    loginTitle: "Admin Portal Login",
+    registerTitle: "Admin Registration",
+    subtitle: "Authorized access for Admins and Super Admins",
+    fieldLabel: "College Email",
+    placeholder: "admin@hetc.ac.in",
+    buttonLabel: "Sign In to Admin Portal",
+    icon: ShieldCheck,
+    iconWrap: "bg-indigo-500/15 text-indigo-300 ring-indigo-400/25",
+  },
+};
 
-export default function LoginPage() {
-  const { login } = useAuth();
+function parseRoleSlug(raw: string | null): RoleSlug | null {
+  if (!raw) return null;
+  const normalized = raw.trim().toLowerCase();
+  if (normalized === "student" || normalized === "librarian" || normalized === "admin") {
+    return normalized;
+  }
+  return null;
+}
+
+function LoginContent() {
+  const { user, loading, getRoleName, login } = useAuth();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const rawRole = searchParams.get("role");
+  const roleSlug = parseRoleSlug(rawRole);
+  const modeParam = searchParams.get("mode")?.toLowerCase();
+  const [mode, setMode] = useState<"login" | "register">(
+    modeParam === "register" ? "register" : "login"
+  );
   const [serverError, setServerError] = useState<string | null>(null);
-  const [selectedRole, setSelectedRole] = useState<LoginRole>("STUDENT");
+
+  const activeConfig = roleSlug ? ROLE_CONFIG[roleSlug] : null;
 
   const {
     register,
@@ -65,145 +106,242 @@ export default function LoginPage() {
   } = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      role: "STUDENT",
+      role: activeConfig?.apiRole ?? "STUDENT",
       identifier: "",
     },
   });
 
-  const handleRoleSelect = (role: LoginRole) => {
-    setSelectedRole(role);
-    setValue("role", role, { shouldValidate: true });
+  // Redirect already authenticated users to their dashboard
+  useEffect(() => {
+    if (loading) return;
+    const currentRole = getRoleName();
+    if (user && currentRole) {
+      router.replace(getPortalHome(currentRole));
+    }
+  }, [user, loading, getRoleName, router]);
+
+  // Reject invalid role query values cleanly
+  useEffect(() => {
+    if (rawRole && !roleSlug) {
+      router.replace("/login");
+    }
+  }, [rawRole, roleSlug, router]);
+
+  // Keep form role and mode synced with URL
+  useEffect(() => {
+    if (activeConfig) {
+      setValue("role", activeConfig.apiRole, { shouldValidate: false });
+      setServerError(null);
+    }
+  }, [activeConfig, setValue]);
+
+  useEffect(() => {
+    setMode(modeParam === "register" ? "register" : "login");
+  }, [modeParam]);
+
+  const switchMode = (nextMode: "login" | "register") => {
+    setMode(nextMode);
     setServerError(null);
+    if (roleSlug) {
+      const target =
+        nextMode === "register"
+          ? `/login?role=${roleSlug}&mode=register`
+          : `/login?role=${roleSlug}`;
+      router.replace(target, { scroll: false });
+    }
   };
 
-  const activeRoleOption =
-    ROLE_OPTIONS.find((option) => option.value === selectedRole) ?? ROLE_OPTIONS[3];
-
   const onSubmit = async (data: LoginInput) => {
+    if (!activeConfig) return;
     setServerError(null);
     const identifier = (data.identifier || data.email || "").trim();
     try {
-      await login(identifier, data.password, selectedRole);
+      await login(identifier, data.password, activeConfig.apiRole);
     } catch (err) {
       setServerError(err instanceof Error ? err.message : "Login failed");
     }
   };
 
+  // No valid role selected -> show Page One (Welcome & Role Selection)
+  if (!roleSlug || !activeConfig) {
+    return <RoleSelectionScreen />;
+  }
+
+  const RoleIcon = activeConfig.icon;
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-navy-950 via-navy-900 to-slate-900 px-4 py-12">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200/20 bg-white p-6 shadow-2xl sm:p-8 dark:bg-slate-900">
-        <div className="mb-6 text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-navy-900 text-white">
-            <Library className="h-6 w-6" />
-          </div>
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white">
-            HETC Central Library
-          </h1>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Hooghly Engineering and Technology College
-          </p>
-        </div>
+    <main className="relative flex min-h-screen flex-col items-center justify-center overflow-x-hidden bg-[#060d1f] px-4 py-8 text-white sm:px-6 sm:py-12">
+      {/* Subtle dark navy radial glow background */}
+      <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
+        <div className="absolute -top-32 left-1/2 h-[420px] w-[680px] -translate-x-1/2 rounded-full bg-blue-600/20 blur-[120px]" />
+        <div className="absolute bottom-[-120px] left-[8%] h-[280px] w-[360px] rounded-full bg-sky-500/10 blur-[110px]" />
+        <div className="absolute right-[8%] top-[35%] h-[260px] w-[340px] rounded-full bg-indigo-500/15 blur-[110px]" />
+      </div>
 
-        {serverError && (
-          <div className="mb-4 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/50 dark:text-red-300">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{serverError}</span>
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <div>
-            <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
-              Sign in as
-            </label>
-            <div
-              role="radiogroup"
-              aria-label="Select account role"
-              className="grid grid-cols-2 gap-3"
-            >
-              {ROLE_OPTIONS.map((option) => {
-                const Icon = option.icon;
-                const isSelected = selectedRole === option.value;
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    role="radio"
-                    aria-checked={isSelected}
-                    onClick={() => handleRoleSelect(option.value)}
-                    className={`flex flex-col items-center justify-center gap-1.5 min-h-[76px] rounded-xl border px-3 py-3.5 text-sm font-semibold whitespace-nowrap transition focus:outline-none focus:ring-2 focus:ring-navy-700/30 sm:text-sm ${
-                      isSelected
-                        ? "border-navy-800 bg-navy-800 text-white shadow-md dark:border-blue-500 dark:bg-navy-700"
-                        : "border-slate-200 bg-slate-50 text-slate-600 hover:border-navy-300 hover:bg-slate-100 hover:text-navy-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-slate-500"
-                    }`}
-                  >
-                    <Icon className={`h-5 w-5 ${isSelected ? "text-white" : "text-navy-800 dark:text-blue-400"}`} />
-                    <span>{option.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-              {activeRoleOption.fieldLabel}
-            </label>
-            <input
-              type="text"
-              autoComplete="username"
-              placeholder={activeRoleOption.placeholder}
-              {...register("identifier")}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-navy-700 focus:ring-2 focus:ring-navy-700/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-            />
-            {(errors.identifier || errors.email) && (
-              <p className="mt-1 text-xs text-red-600">
-                {errors.identifier?.message || errors.email?.message}
-              </p>
-            )}
-          </div>
-
-          <div>
-            <div className="mb-1 flex items-center justify-between">
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
-                Password
-              </label>
-              <Link
-                href="/forgot-password"
-                className="text-xs font-semibold text-navy-700 hover:underline dark:text-blue-400"
-              >
-                Forgot password?
-              </Link>
-            </div>
-            <input
-              type="password"
-              autoComplete="current-password"
-              placeholder="••••••••"
-              {...register("password")}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-navy-700 focus:ring-2 focus:ring-navy-700/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-            />
-            {errors.password && (
-              <p className="mt-1 text-xs text-red-600">{errors.password.message}</p>
-            )}
-          </div>
-
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-navy-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-navy-700 disabled:opacity-60"
+      <div className="relative z-10 w-full max-w-md sm:max-w-lg">
+        {/* Back button */}
+        <div className="mb-4">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-slate-900/70 px-3.5 py-2 text-xs font-semibold text-slate-200 backdrop-blur-md transition hover:border-blue-400/40 hover:bg-slate-800/80 hover:text-white"
           >
-            {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
-            {isSubmitting ? "Signing in..." : `Sign In as ${activeRoleOption.label}`}
-          </button>
-        </form>
-
-        <div className="mt-6 border-t border-slate-200 pt-4 text-center text-sm text-slate-600 dark:border-slate-800 dark:text-slate-400">
-          New to HETC Central Library?{" "}
-          <Link href="/register" className="font-semibold text-navy-700 hover:underline dark:text-blue-400">
-            Register (Student / Librarian / Admin)
+            <ArrowLeft className="h-4 w-4" />
+            <span>Back to Role Selection</span>
           </Link>
         </div>
+
+        {/* Auth Card */}
+        <div className="rounded-2xl border border-white/10 bg-slate-900/75 p-6 shadow-[0_24px_70px_rgba(0,0,0,0.45)] backdrop-blur-xl sm:p-8">
+          {/* Card Header */}
+          <div className="mb-6 text-center">
+            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-lg shadow-blue-900/40 ring-1 ring-white/20">
+              <Library className="h-6 w-6" />
+            </div>
+            <p className="text-xs font-semibold tracking-wide text-blue-300/90">
+              HETC Central Library
+            </p>
+            <div className="mt-2 flex items-center justify-center gap-2">
+              <span
+                className={`flex h-7 w-7 items-center justify-center rounded-lg ring-1 ${activeConfig.iconWrap}`}
+              >
+                <RoleIcon className="h-4 w-4" />
+              </span>
+              <h1 className="text-xl font-bold tracking-tight text-white sm:text-2xl">
+                {mode === "login" ? activeConfig.loginTitle : activeConfig.registerTitle}
+              </h1>
+            </div>
+            <p className="mt-1.5 text-xs text-slate-300/80">{activeConfig.subtitle}</p>
+          </div>
+
+          {/* Sign In / Register Switcher */}
+          <div
+            role="tablist"
+            aria-label="Authentication mode"
+            className="mb-6 grid grid-cols-2 gap-1 rounded-xl border border-white/10 bg-slate-950/60 p-1"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "login"}
+              onClick={() => switchMode("login")}
+              className={`rounded-lg py-2 text-xs font-semibold transition sm:text-sm ${
+                mode === "login"
+                  ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow"
+                  : "text-slate-300 hover:text-white"
+              }`}
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "register"}
+              onClick={() => switchMode("register")}
+              className={`rounded-lg py-2 text-xs font-semibold transition sm:text-sm ${
+                mode === "register"
+                  ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow"
+                  : "text-slate-300 hover:text-white"
+              }`}
+            >
+              Register
+            </button>
+          </div>
+
+          {mode === "login" ? (
+            <>
+              {serverError && (
+                <div className="mb-4 flex items-start gap-2 rounded-xl border border-red-400/30 bg-red-500/15 p-3 text-sm text-red-200">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-300" />
+                  <span>{serverError}</span>
+                </div>
+              )}
+
+              <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium text-slate-200">
+                    {activeConfig.fieldLabel}
+                  </label>
+                  <input
+                    type="text"
+                    autoComplete="username"
+                    placeholder={activeConfig.placeholder}
+                    {...register("identifier")}
+                    className="w-full rounded-xl border border-white/15 bg-slate-950/65 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-500/25"
+                  />
+                  {(errors.identifier || errors.email) && (
+                    <p className="mt-1 text-xs text-red-300">
+                      {errors.identifier?.message || errors.email?.message}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <label className="block text-xs font-medium text-slate-200">
+                      Password
+                    </label>
+                    <Link
+                      href="/forgot-password"
+                      className="text-xs font-semibold text-sky-400 hover:underline"
+                    >
+                      Forgot password?
+                    </Link>
+                  </div>
+                  <input
+                    type="password"
+                    autoComplete="current-password"
+                    placeholder="••••••••"
+                    {...register("password")}
+                    className="w-full rounded-xl border border-white/15 bg-slate-950/65 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-500/25"
+                  />
+                  {errors.password && (
+                    <p className="mt-1 text-xs text-red-300">{errors.password.message}</p>
+                  )}
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-900/40 transition hover:from-blue-500 hover:to-indigo-500 disabled:opacity-60"
+                >
+                  {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                  {isSubmitting ? "Signing in..." : activeConfig.buttonLabel}
+                </button>
+              </form>
+
+              <p className="mt-5 text-center text-xs text-slate-400">
+                Don&apos;t have an account?{" "}
+                <button
+                  type="button"
+                  onClick={() => switchMode("register")}
+                  className="font-semibold text-sky-400 hover:underline"
+                >
+                  Register here
+                </button>
+              </p>
+            </>
+          ) : (
+            <RoleRegisterForm
+              role={activeConfig.registerRole}
+              onSwitchToLogin={() => switchMode("login")}
+            />
+          )}
+        </div>
       </div>
-    </div>
+    </main>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-[#060d1f] text-white">
+          <div className="h-10 w-10 animate-spin rounded-full border-4 border-blue-500 border-t-transparent" />
+        </div>
+      }
+    >
+      <LoginContent />
+    </Suspense>
   );
 }

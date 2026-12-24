@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const loginRoleSchema = z.enum(["SUPER_ADMIN", "ADMIN", "LIBRARIAN", "STUDENT"]);
+export const loginRoleSchema = z.enum(["SUPER_ADMIN", "ADMIN", "ADMIN_PORTAL", "LIBRARIAN", "STUDENT"]);
 
 export const passwordRule = z
   .string()

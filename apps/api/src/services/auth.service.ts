@@ -433,11 +433,18 @@ export async function login(input: LoginInput, meta: RequestMeta) {
     throw ApiError.forbidden("Your account has been deactivated.");
   }
 
-  // Enforce selected role verification on the backend
-  if (input.role && user.role.name !== input.role) {
+  // Enforce selected role verification on the backend (ADMIN_PORTAL allows ADMIN or SUPER_ADMIN only; real role always comes from DB)
+  const isRoleAllowed =
+    !input.role ||
+    (input.role === "ADMIN_PORTAL"
+      ? user.role.name === RoleName.ADMIN || user.role.name === RoleName.SUPER_ADMIN
+      : user.role.name === input.role);
+
+  if (!isRoleAllowed && input.role) {
     const roleLabels: Record<string, string> = {
       SUPER_ADMIN: "Super Admin",
       ADMIN: "Admin",
+      ADMIN_PORTAL: "Admin Portal",
       LIBRARIAN: "Librarian",
       STUDENT: "Student",
     };
