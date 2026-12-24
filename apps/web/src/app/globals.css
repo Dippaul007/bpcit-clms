@@ -185,3 +185,42 @@ html.dark #bpcit-camera-reader__header_message {
   border-radius: 0.625rem !important;
   max-width: 100% !important;
 }
+
+/* Native app feel: instant touch response, zero gray tap flash, crisp scrolling */
+html,
+body {
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: contain;
+  scroll-behavior: smooth;
+}
+
+a,
+button,
+[role="button"],
+select,
+input {
+  touch-action: manipulation;
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+/* Subtle slim scrollbars on desktop */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(15, 30, 77, 0.25);
+  border-radius: 9999px;
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.3);
+}
