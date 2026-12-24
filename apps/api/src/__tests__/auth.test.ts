@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { loginSchema, registerStudentSchema } from "@bpcit-clms/shared";
+import { loginSchema, registerStudentSchema } from "@hetc-clms/shared";
 import {
   hashToken,
   signAccessToken,

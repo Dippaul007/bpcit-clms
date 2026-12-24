@@ -5,7 +5,7 @@ import {
   createBookCatalogSchema,
   updateBookCatalogSchema,
   updateCopyStatusSchema,
-} from "@bpcit-clms/shared";
+} from "@hetc-clms/shared";
 import { authenticate, authorizeRoles } from "../middleware/auth";
 import { validateBody } from "../middleware/validate";
 import * as bookService from "../services/book.service";

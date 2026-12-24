@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { loginSchema, type LoginInput, type LoginRole } from "@bpcit-clms/shared";
+import { loginSchema, type LoginInput, type LoginRole } from "@hetc-clms/shared";
 import {
   Library,
   AlertCircle,

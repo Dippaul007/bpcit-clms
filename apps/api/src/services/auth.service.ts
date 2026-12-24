@@ -7,7 +7,7 @@ import type {
   RegisterStaffRole,
   LoginInput,
   ChangePasswordInput,
-} from "@bpcit-clms/shared";
+} from "@hetc-clms/shared";
 import { prisma } from "../config/prisma";
 import { env } from "../config/env";
 import { ApiError } from "../utils/apiError";

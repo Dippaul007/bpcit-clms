@@ -1,6 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  transpilePackages: ["@bpcit-clms/shared"],
+  transpilePackages: ["@hetc-clms/shared"],
 };
 
 export default nextConfig;

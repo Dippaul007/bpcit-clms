@@ -11,7 +11,7 @@ import {
   forgotPasswordSchema,
   resetPasswordSchema,
   changePasswordSchema,
-} from "@bpcit-clms/shared";
+} from "@hetc-clms/shared";
 import { validateBody } from "../middleware/validate";
 import { authRateLimiter } from "../middleware/rateLimiter";
 import { authenticate } from "../middleware/auth";

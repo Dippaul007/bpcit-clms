@@ -4,7 +4,7 @@ import {
   completeClearanceSchema,
   reactivateStudentSchema,
   updateClearanceSchema,
-} from "@bpcit-clms/shared";
+} from "@hetc-clms/shared";
 import { prisma } from "../config/prisma";
 import { authenticate, authorizeRoles } from "../middleware/auth";
 import { validateBody } from "../middleware/validate";

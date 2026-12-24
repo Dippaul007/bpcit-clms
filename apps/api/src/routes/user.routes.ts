@@ -2,7 +2,7 @@ import { Router, Request, Response, NextFunction } from "express";
 import { AccountStatus, RoleName } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
-import { passwordRule } from "@bpcit-clms/shared";
+import { passwordRule } from "@hetc-clms/shared";
 import { prisma } from "../config/prisma";
 import { authenticate, authorizeRoles } from "../middleware/auth";
 import { validateBody } from "../middleware/validate";

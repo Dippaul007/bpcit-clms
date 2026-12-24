@@ -4,7 +4,7 @@ import type {
   CreateBookCatalogInput,
   UpdateBookCatalogInput,
   UpdateCopyStatusInput,
-} from "@bpcit-clms/shared";
+} from "@hetc-clms/shared";
 import { prisma } from "../config/prisma";
 import { ApiError } from "../utils/apiError";
 import { generateCatalogCode, generateCopyCodes, generateDepartmentCopyCodes } from "./idGenerator.service";

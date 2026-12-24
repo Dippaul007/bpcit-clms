@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import type { LoginRole } from "@bpcit-clms/shared";
+import type { LoginRole } from "@hetc-clms/shared";
 import { apiFetch, clearApiCache } from "@/lib/api";
 
 const USER_CACHE_KEY = "bpcit_user_cache";

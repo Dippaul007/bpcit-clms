@@ -1,9 +1,9 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
-  "name": "bpcit-clms",
+  "name": "hetc-clms",
   "version": "1.0.0",
   "private": true,
-  "description": "College Library Management System for Bipradas Pal Chowdhury Institute of Technology",
+  "description": "College Library Management System for Hooghly Engineering and Technology College",
   "workspaces": [
     "apps/*",
     "packages/*"

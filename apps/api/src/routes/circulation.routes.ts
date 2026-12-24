@@ -1,6 +1,6 @@
 import { Router, Request, Response, NextFunction } from "express";
 import { BorrowStatus, RoleName } from "@prisma/client";
-import { issueBookSchema, returnBookSchema } from "@bpcit-clms/shared";
+import { issueBookSchema, returnBookSchema } from "@hetc-clms/shared";
 import { authenticate, authorizeRoles } from "../middleware/auth";
 import { validateBody } from "../middleware/validate";
 import * as circulationService from "../services/circulation.service";

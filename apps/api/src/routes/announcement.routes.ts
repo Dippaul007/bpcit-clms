@@ -1,6 +1,6 @@
 import { Router, Request, Response, NextFunction } from "express";
 import { RoleName } from "@prisma/client";
-import { createAnnouncementSchema } from "@bpcit-clms/shared";
+import { createAnnouncementSchema } from "@hetc-clms/shared";
 import { prisma } from "../config/prisma";
 import { authenticate, authorizeRoles } from "../middleware/auth";
 import { validateBody } from "../middleware/validate";

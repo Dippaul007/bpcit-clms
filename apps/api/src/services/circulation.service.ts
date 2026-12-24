@@ -9,7 +9,7 @@ import {
   ReservationStatus,
   RoleName,
 } from "@prisma/client";
-import type { IssueBookInput, ReturnBookInput } from "@bpcit-clms/shared";
+import type { IssueBookInput, ReturnBookInput } from "@hetc-clms/shared";
 import { prisma } from "../config/prisma";
 import { ApiError } from "../utils/apiError";
 import { parseScannedCode } from "./scanner.service";

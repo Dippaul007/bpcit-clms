@@ -1,6 +1,6 @@
 import { Router, Request, Response, NextFunction } from "express";
 import { FineStatus, RoleName } from "@prisma/client";
-import { recordFinePaymentSchema } from "@bpcit-clms/shared";
+import { recordFinePaymentSchema } from "@hetc-clms/shared";
 import { authenticate, authorizeRoles } from "../middleware/auth";
 import { validateBody } from "../middleware/validate";
 import * as fineService from "../services/fine.service";

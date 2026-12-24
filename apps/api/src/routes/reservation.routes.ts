@@ -1,6 +1,6 @@
 import { Router, Request, Response, NextFunction } from "express";
 import { ReservationStatus, RoleName } from "@prisma/client";
-import { createReservationSchema } from "@bpcit-clms/shared";
+import { createReservationSchema } from "@hetc-clms/shared";
 import { authenticate, authorizeRoles } from "../middleware/auth";
 import { validateBody } from "../middleware/validate";
 import * as reservationService from "../services/reservation.service";

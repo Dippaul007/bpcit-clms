@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { createBookCatalogSchema, addCopiesSchema } from "@bpcit-clms/shared";
+import { createBookCatalogSchema, addCopiesSchema } from "@hetc-clms/shared";
 import { formatCatalogCode, formatCopyCode } from "../services/idGenerator.service";
 
 describe("Phase 4: Book Catalog & Unique Copy ID Tests", () => {

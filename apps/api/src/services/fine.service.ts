@@ -1,5 +1,5 @@
 import { FineStatus, NotificationType, PaymentMethod } from "@prisma/client";
-import type { RecordFinePaymentInput } from "@bpcit-clms/shared";
+import type { RecordFinePaymentInput } from "@hetc-clms/shared";
 import { prisma } from "../config/prisma";
 import { ApiError } from "../utils/apiError";
 import { sendInAppNotification } from "./notification.service";

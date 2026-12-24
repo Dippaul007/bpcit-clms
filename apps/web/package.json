@@ -1,5 +1,5 @@
 {
-  "name": "@bpcit-clms/web",
+  "name": "@hetc-clms/web",
   "version": "1.0.0",
   "private": true,
   "scripts": {
@@ -9,7 +9,7 @@
     "lint": "next lint"
   },
   "dependencies": {
-    "@bpcit-clms/shared": "*",
+    "@hetc-clms/shared": "*",
     "@hookform/resolvers": "^3.9.0",
     "html5-qrcode": "^2.3.8",
     "lucide-react": "^0.453.0",

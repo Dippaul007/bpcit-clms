@@ -10,7 +10,7 @@ import type {
   CompleteClearanceInput,
   ReactivateStudentInput,
   UpdateClearanceInput,
-} from "@bpcit-clms/shared";
+} from "@hetc-clms/shared";
 import { prisma } from "../config/prisma";
 import { ApiError } from "../utils/apiError";
 import { recordAuditLog } from "./audit.service";
