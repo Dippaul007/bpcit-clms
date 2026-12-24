@@ -220,7 +220,7 @@ export default function LibrarianCirculationPage() {
           </button>
         </div>
 
-        <BookScanner onScan={handleScan} disabled={loading} />
+        <BookScanner onScan={handleScan} disabled={loading} mode={scanMode} />
 
         {/* Recognized Student ID Card */}
         {scannedStudent && (

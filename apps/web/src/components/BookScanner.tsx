@@ -7,9 +7,24 @@ import { Camera, Keyboard, ScanBarcode, XCircle } from "lucide-react";
 interface BookScannerProps {
   onScan: (code: string) => void;
   disabled?: boolean;
+  mode?: "student" | "book";
 }
 
-export function BookScanner({ onScan, disabled = false }: BookScannerProps) {
+export function BookScanner({
+  onScan,
+  disabled = false,
+  mode: scanTarget = "book",
+}: BookScannerProps) {
+  const isStudentMode = scanTarget === "student";
+  const scannerTitle = isStudentMode
+    ? "Student ID Barcode Scanner"
+    : "Book Barcode & QR Scanner";
+  const scannerHint = isStudentMode
+    ? "USB Barcode Scanner Ready — point and scan any student ID card, or enter the Enrollment Number manually below."
+    : "USB Barcode Scanner Ready — point and scan any book label, or enter the Copy ID manually below.";
+  const inputPlaceholder = isStudentMode
+    ? "Enter Enrollment Number (e.g. CSE-2024-03-015)"
+    : "Enter Copy ID (e.g. CSE000001)";
   const [mode, setMode] = useState<"usb" | "camera">("usb");
   const [manualCode, setManualCode] = useState("");
   const lastScanRef = useRef<{ code: string; time: number }>({ code: "", time: 0 });
@@ -97,7 +112,7 @@ export function BookScanner({ onScan, disabled = false }: BookScannerProps) {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <ScanBarcode className="h-5 w-5 text-navy-700 dark:text-blue-400" />
-          <h3 className="text-base font-semibold">Book Barcode & QR Scanner</h3>
+          <h3 className="text-base font-semibold">{scannerTitle}</h3>
         </div>
 
         <div className="flex rounded-lg border border-slate-200 p-0.5 dark:border-slate-700">
@@ -131,13 +146,13 @@ export function BookScanner({ onScan, disabled = false }: BookScannerProps) {
       {mode === "usb" ? (
         <div className="space-y-3">
           <div className="rounded-lg border border-dashed border-navy-300 bg-navy-50/50 p-4 text-center text-xs text-navy-900 dark:border-navy-800 dark:bg-navy-950/40 dark:text-blue-200">
-            USB Barcode Scanner Ready — point and scan any book label, or enter the Copy ID manually below.
+            {scannerHint}
           </div>
           <form onSubmit={handleManualSubmit} className="flex gap-2">
             <input
               value={manualCode}
               onChange={(e) => setManualCode(e.target.value)}
-              placeholder="Enter Copy ID (e.g. BPCIT-2026-000001)"
+              placeholder={inputPlaceholder}
               className="flex-1 rounded-lg border border-slate-300 px-3.5 py-2 font-mono text-sm dark:border-slate-700 dark:bg-slate-800"
             />
             <button
