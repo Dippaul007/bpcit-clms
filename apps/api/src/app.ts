@@ -1,5 +1,6 @@
 import express, { Request, Response, NextFunction } from "express";
 import cors from "cors";
+import compression from "compression";
 import helmet from "helmet";
 import swaggerUi from "swagger-ui-express";
 import { env } from "./config/env";
@@ -26,6 +27,7 @@ import { clearanceRouter } from "./routes/clearance.routes";
 export const app = express();
 
 app.use(helmet());
+app.use(compression({ threshold: 1024 }));
 app.use(cors({ origin: env.FRONTEND_URL, credentials: true }));
 app.use(express.json({ limit: "2mb" }));
 app.use(express.urlencoded({ extended: true }));

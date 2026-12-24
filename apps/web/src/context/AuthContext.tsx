@@ -3,7 +3,9 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import type { LoginRole } from "@bpcit-clms/shared";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, clearApiCache } from "@/lib/api";
+
+const USER_CACHE_KEY = "bpcit_user_cache";
 
 export interface AuthUser {
   id: string;
@@ -69,15 +71,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const loadUser = useCallback(async () => {
     const token = sessionStorage.getItem("bpcit_access_token");
     if (!token) {
+      sessionStorage.removeItem(USER_CACHE_KEY);
       setLoading(false);
       return;
     }
+
+    // Hydrate cached user immediately so page refreshes feel instant
+    const cachedRaw = sessionStorage.getItem(USER_CACHE_KEY);
+    if (cachedRaw) {
+      try {
+        setUser(JSON.parse(cachedRaw) as AuthUser);
+        setLoading(false);
+      } catch {
+        sessionStorage.removeItem(USER_CACHE_KEY);
+      }
+    }
+
+    // Validate & refresh user profile in the background
     try {
-      const res = await apiFetch<AuthUser>("/auth/me");
+      const res = await apiFetch<AuthUser>("/auth/me", { skipCache: true });
       setUser(res.data);
+      sessionStorage.setItem(USER_CACHE_KEY, JSON.stringify(res.data));
     } catch {
       sessionStorage.removeItem("bpcit_access_token");
       sessionStorage.removeItem("bpcit_refresh_token");
+      sessionStorage.removeItem(USER_CACHE_KEY);
+      clearApiCache();
       setUser(null);
     } finally {
       setLoading(false);
@@ -105,9 +124,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }),
     });
 
+    clearApiCache();
     sessionStorage.setItem("bpcit_access_token", res.data.accessToken);
     sessionStorage.setItem("bpcit_refresh_token", res.data.refreshToken);
-    await loadUser();
+    sessionStorage.setItem(USER_CACHE_KEY, JSON.stringify(res.data.user));
+    setUser(res.data.user);
+    setLoading(false);
+
+    // Fetch full profile silently in background if login response omitted nested relations
+    void apiFetch<AuthUser>("/auth/me", { skipCache: true })
+      .then((meRes) => {
+        setUser(meRes.data);
+        sessionStorage.setItem(USER_CACHE_KEY, JSON.stringify(meRes.data));
+      })
+      .catch(() => {});
 
     const roleName =
       typeof res.data.user.role === "string" ? res.data.user.role : res.data.user.role.name;
@@ -128,6 +158,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     sessionStorage.removeItem("bpcit_access_token");
     sessionStorage.removeItem("bpcit_refresh_token");
+    sessionStorage.removeItem(USER_CACHE_KEY);
+    clearApiCache();
     setUser(null);
     router.push("/login");
   };

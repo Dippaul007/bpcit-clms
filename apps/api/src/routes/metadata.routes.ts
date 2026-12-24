@@ -23,6 +23,7 @@ metadataRouter.get("/all", async (_req: Request, res: Response, next: NextFuncti
       }),
     ]);
 
+    res.set("Cache-Control", "private, max-age=120, stale-while-revalidate=300");
     res.status(200).json({
       success: true,
       message: "Library metadata retrieved",
