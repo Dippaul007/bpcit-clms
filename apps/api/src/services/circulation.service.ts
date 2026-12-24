@@ -329,7 +329,7 @@ export async function returnBook(input: ReturnBookInput, receiverId: string) {
       userId: outcome.nextReservationUserId,
       type: NotificationType.RESERVATION_READY,
       title: "Reserved Book Ready for Pickup",
-      message: `"${outcome.copy.catalog.title}" is now available at BPCIT Central Library. Please collect it before your reservation expires.`,
+      message: `"${outcome.copy.catalog.title}" is now available at HETC Central Library. Please collect it before your reservation expires.`,
     });
   }
 

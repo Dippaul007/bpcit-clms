@@ -88,7 +88,7 @@ export default function PrintableLabelsPage() {
             <ArrowLeft className="h-4 w-4" />
           </button>
           <div>
-            <h1 className="text-lg font-bold">BPCIT Central Library — Book Barcode Labels</h1>
+            <h1 className="text-lg font-bold">HETC Central Library — Book Barcode Labels</h1>
             <p className="text-xs text-slate-500">
               {data.title} ({data.catalogCode}) • {data.labels.length} physical cop{data.labels.length === 1 ? "y" : "ies"}
             </p>
@@ -117,7 +117,7 @@ export default function PrintableLabelsPage() {
               {/* Book name above the barcode */}
               <div className="text-center">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                  BPCIT Central Library
+                  HETC Central Library
                 </p>
                 <p className="truncate text-xs font-bold text-slate-900" title={label.title}>
                   {label.title}

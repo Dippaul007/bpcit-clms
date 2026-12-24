@@ -1,10 +1,10 @@
 export const openApiSpec = {
   openapi: "3.0.3",
   info: {
-    title: "BPCIT Central Library Management System API",
+    title: "HETC Central Library Management System API",
     version: "1.0.0",
     description:
-      "REST API for Bipradas Pal Chowdhury Institute of Technology College Library Management System.",
+      "REST API for Hooghly Engineering and Technology College College Library Management System.",
   },
   servers: [{ url: "/api/v1", description: "API v1" }],
   components: {

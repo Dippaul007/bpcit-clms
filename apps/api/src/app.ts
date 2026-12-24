@@ -36,7 +36,7 @@ app.get("/api/v1/health", async (_req: Request, res: Response) => {
     await prisma.$queryRaw`SELECT 1`;
     res.status(200).json({
       success: true,
-      message: "BPCIT Central Library API is healthy",
+      message: "HETC Central Library API is healthy",
       data: {
         service: "bpcit-clms-api",
         database: "connected",

@@ -144,7 +144,7 @@ export async function generateInventoryReport(format: "csv" | "xlsx" | "pdf"): P
     doc.on("end", () => resolve(Buffer.concat(chunks)));
     doc.on("error", reject);
 
-    doc.fontSize(16).text("Bipradas Pal Chowdhury Institute of Technology", { align: "center" });
+    doc.fontSize(16).text("Hooghly Engineering and Technology College", { align: "center" });
     doc.fontSize(12).text("Central Library — Inventory Report", { align: "center" });
     doc.moveDown();
 

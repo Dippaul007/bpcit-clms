@@ -7,8 +7,8 @@ import { AuthProvider } from "@/context/AuthContext";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "BPCIT Central Library | College Library Management System",
-  description: "Digital Library Portal for Bipradas Pal Chowdhury Institute of Technology",
+  title: "HETC Central Library | College Library Management System",
+  description: "Digital Library Portal for Hooghly Engineering and Technology College",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

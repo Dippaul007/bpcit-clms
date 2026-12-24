@@ -58,7 +58,7 @@ export async function generateYearlyClearanceArchive(
     });
 
     const workbook = new ExcelJS.Workbook();
-    workbook.creator = "BPCIT Central Library Management System";
+    workbook.creator = "HETC Central Library Management System";
     workbook.created = new Date();
 
     const sheet = workbook.addWorksheet(`Clearance_${passingOutYear}`, {
@@ -68,7 +68,7 @@ export async function generateYearlyClearanceArchive(
     // Title banner row
     sheet.mergeCells("A1:P1");
     const titleCell = sheet.getCell("A1");
-    titleCell.value = `BPCIT Central Library — Final Clearance Archive (Passing-Out Year: ${passingOutYear})`;
+    titleCell.value = `HETC Central Library — Final Clearance Archive (Passing-Out Year: ${passingOutYear})`;
     titleCell.font = { bold: true, size: 13, color: { argb: "FFFFFFFF" } };
     titleCell.fill = {
       type: "pattern",

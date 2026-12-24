@@ -288,8 +288,8 @@ export async function getStudentIdCard(userIdOrStudentId: string) {
   const barcodeValue = profile.studentBarcodeValue || profile.enrollmentNumber;
 
   return {
-    institutionName: "Bipradas Pal Chowdhury Institute of Technology",
-    cardTitle: "BPCIT Central Library — Student ID Card",
+    institutionName: "Hooghly Engineering and Technology College",
+    cardTitle: "HETC Central Library — Student ID Card",
     studentId: profile.id,
     userId: profile.user.id,
     fullName: profile.user.fullName,

@@ -88,7 +88,7 @@ async function deliverEmail(options: {
       env.SMTP_USER?.trim() ||
       "";
     const senderName =
-      process.env.BREVO_SENDER_NAME?.trim() || "BPCIT Central Library";
+      process.env.BREVO_SENDER_NAME?.trim() || "HETC Central Library";
     if (!senderEmail) {
       throw new ApiError(
         503,
@@ -133,7 +133,7 @@ async function deliverEmail(options: {
   const isConsumerDomain = /@(gmail|yahoo|outlook|hotmail)\./i.test(rawFrom);
   const fromAddress =
     !rawFrom || isConsumerDomain
-      ? "BPCIT Central Library <onboarding@resend.dev>"
+      ? "HETC Central Library <onboarding@resend.dev>"
       : rawFrom;
 
   // Fastest path (~200ms over HTTPS port 443 — never blocked on Railway)
@@ -204,25 +204,25 @@ export async function sendRegistrationOtpEmail(params: {
 }): Promise<void> {
   const safeName = params.fullName.replace(/[<>]/g, "");
 
-  const subject = "BPCIT Central Library — Verify Your Registration OTP";
+  const subject = "HETC Central Library — Verify Your Registration OTP";
   const text = [
     `Hello ${safeName},`,
     "",
-    "Thank you for registering with the BPCIT Central Library Management System.",
+    "Thank you for registering with the HETC Central Library Management System.",
     `Your 6-digit verification OTP is: ${params.otp}`,
     "",
     `This OTP will expire in ${params.expiresInMinutes} minutes and can only be used once.`,
     "If you did not request this registration, please ignore this email.",
     "",
-    "— BPCIT Central Library",
-    "Bipradas Pal Chowdhury Institute of Technology",
+    "— HETC Central Library",
+    "Hooghly Engineering and Technology College",
   ].join("\n");
 
   const html = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 520px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
       <div style="background: #1e3a8a; color: #ffffff; padding: 20px 24px;">
-        <h2 style="margin: 0; font-size: 18px;">BPCIT Central Library</h2>
-        <p style="margin: 4px 0 0; font-size: 12px; opacity: 0.9;">Bipradas Pal Chowdhury Institute of Technology</p>
+        <h2 style="margin: 0; font-size: 18px;">HETC Central Library</h2>
+        <p style="margin: 4px 0 0; font-size: 12px; opacity: 0.9;">Hooghly Engineering and Technology College</p>
       </div>
       <div style="padding: 24px; color: #0f172a;">
         <p style="margin: 0 0 12px;">Hello <strong>${safeName}</strong>,</p>
@@ -257,24 +257,24 @@ export async function sendPasswordResetOtpEmail(params: {
 }): Promise<void> {
   const safeName = params.fullName.replace(/[<>]/g, "");
 
-  const subject = "BPCIT Central Library — Password Reset OTP";
+  const subject = "HETC Central Library — Password Reset OTP";
   const text = [
     `Hello ${safeName},`,
     "",
-    "We received a request to reset your BPCIT Central Library account password.",
+    "We received a request to reset your HETC Central Library account password.",
     `Your 6-digit password reset OTP is: ${params.otp}`,
     "",
     `This OTP will expire in ${params.expiresInMinutes} minutes and can only be used once.`,
     "If you did not request a password reset, please ignore this email and your password will stay unchanged.",
     "",
-    "— BPCIT Central Library",
-    "Bipradas Pal Chowdhury Institute of Technology",
+    "— HETC Central Library",
+    "Hooghly Engineering and Technology College",
   ].join("\n");
 
   const html = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 520px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
       <div style="background: #1e3a8a; color: #ffffff; padding: 20px 24px;">
-        <h2 style="margin: 0; font-size: 18px;">BPCIT Central Library</h2>
+        <h2 style="margin: 0; font-size: 18px;">HETC Central Library</h2>
         <p style="margin: 4px 0 0; font-size: 12px; opacity: 0.9;">Password Reset Verification</p>
       </div>
       <div style="padding: 24px; color: #0f172a;">

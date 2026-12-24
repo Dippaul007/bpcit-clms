@@ -13,7 +13,7 @@ const envSchema = z.object({
   JWT_REFRESH_SECRET: z.string().min(16, "JWT_REFRESH_SECRET must be at least 16 chars"),
   JWT_ACCESS_EXPIRES_IN: z.string().default("15m"),
   JWT_REFRESH_EXPIRES_IN: z.string().default("7d"),
-  INSTITUTION_CODE: z.string().default("BPCIT"),
+  INSTITUTION_CODE: z.string().default("HETC"),
   // Optional SMTP configuration for Email OTP delivery (required for new student registrations)
   SMTP_HOST: z.string().optional(),
   SMTP_PORT: z.coerce.number().optional(),

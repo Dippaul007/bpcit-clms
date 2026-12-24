@@ -1,7 +1,7 @@
 export const INSTITUTION = {
-  name: "Bipradas Pal Chowdhury Institute of Technology",
+  name: "Hooghly Engineering and Technology College",
   shortName: "BPCIT",
-  libraryName: "BPCIT Central Library",
+  libraryName: "HETC Central Library",
   currency: "INR",
   currencySymbol: "₹",
 } as const;

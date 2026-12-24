@@ -124,7 +124,7 @@ export function PortalLayout({ allowedRoles, portalTitle, children }: PortalLayo
               <Library className="h-5 w-5 text-blue-200" />
             </div>
             <div>
-              <p className="text-sm font-bold tracking-tight">BPCIT Library</p>
+              <p className="text-sm font-bold tracking-tight">HETC Library</p>
               <p className="text-[11px] text-blue-200/80">{portalTitle}</p>
             </div>
           </div>
@@ -190,10 +190,10 @@ export function PortalLayout({ allowedRoles, portalTitle, children }: PortalLayo
             </button>
             <div className="min-w-0">
               <h1 className="truncate text-sm font-bold text-slate-900 dark:text-white sm:hidden">
-                BPCIT Library
+                HETC Library
               </h1>
               <h1 className="hidden truncate text-base font-semibold text-slate-900 dark:text-white sm:block">
-                Bipradas Pal Chowdhury Institute of Technology
+                Hooghly Engineering and Technology College
               </h1>
               <p className="truncate text-[11px] text-slate-500 dark:text-slate-400 sm:text-xs">
                 {portalTitle}

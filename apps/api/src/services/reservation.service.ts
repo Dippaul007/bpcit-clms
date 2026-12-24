@@ -127,7 +127,7 @@ export async function approveReservation(reservationId: string, actorId: string)
       : "Reservation Approved",
     message:
       updated.status === ReservationStatus.READY_FOR_PICKUP
-        ? `Your reservation for "${reservation.catalog.title}" is ready for pickup at BPCIT Central Library.`
+        ? `Your reservation for "${reservation.catalog.title}" is ready for pickup at HETC Central Library.`
         : `Your reservation for "${reservation.catalog.title}" has been approved (Queue #${reservation.queuePos}).`,
   });
 
