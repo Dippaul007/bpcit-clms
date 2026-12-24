@@ -1,6 +1,8 @@
 import { Router, Request, Response, NextFunction } from "express";
+import { RoleName } from "@prisma/client";
 import { prisma } from "../config/prisma";
-import { authenticate } from "../middleware/auth";
+import { authenticate, authorizeRoles } from "../middleware/auth";
+import { runDueAndOverdueReminders } from "../services/reminder.service";
 
 export const notificationRouter = Router();
 notificationRouter.use(authenticate);
@@ -45,3 +47,26 @@ notificationRouter.patch("/read-all", async (req: Request, res: Response, next: 
     next(err);
   }
 });
+
+/**
+ * Manual trigger for due-soon & overdue email reminders (pass { dryRun: true } to preview).
+ */
+notificationRouter.post(
+  "/run-reminders",
+  authorizeRoles(RoleName.LIBRARIAN, RoleName.ADMIN, RoleName.SUPER_ADMIN),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const dryRun = Boolean(req.body?.dryRun);
+      const dueSoonDays =
+        req.body?.dueSoonDays !== undefined ? Number(req.body.dueSoonDays) : undefined;
+      const summary = await runDueAndOverdueReminders({ dueSoonDays, dryRun });
+      res.status(200).json({
+        success: true,
+        message: dryRun ? "Reminder dry-run completed" : "Due-soon and overdue reminders processed",
+        data: summary,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);

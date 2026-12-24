@@ -297,3 +297,155 @@ export async function sendPasswordResetOtpEmail(params: {
 
   await deliverEmail({ to: params.to, subject, text, html });
 }
+
+function formatReminderDate(date: Date): string {
+  return date.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Kolkata",
+  });
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+/**
+ * Sends a college-branded reminder email for a borrowed book due soon.
+ */
+export async function sendDueSoonReminderEmail(params: {
+  to: string;
+  fullName: string;
+  bookTitle: string;
+  copyCode: string;
+  receiptCode: string;
+  dueDate: Date;
+  daysRemaining: number;
+}): Promise<void> {
+  const safeName = escapeHtml(params.fullName);
+  const safeTitle = escapeHtml(params.bookTitle);
+  const safeCopy = escapeHtml(params.copyCode);
+  const safeReceipt = escapeHtml(params.receiptCode);
+  const dueStr = formatReminderDate(params.dueDate);
+  const dueLabel =
+    params.daysRemaining <= 0
+      ? "today"
+      : params.daysRemaining === 1
+      ? "tomorrow"
+      : `in ${params.daysRemaining} days`;
+
+  const subject = `HETC Central Library — Reminder: "${params.bookTitle}" due ${dueLabel}`;
+  const text = [
+    `Hello ${params.fullName},`,
+    "",
+    `This is a friendly reminder that your borrowed book is due ${dueLabel} (${dueStr}).`,
+    "",
+    `Book Title: ${params.bookTitle}`,
+    `Copy Code: ${params.copyCode}`,
+    `Issue Receipt: ${params.receiptCode}`,
+    `Due Date: ${dueStr}`,
+    "",
+    "Please return or renew the book at the HETC Central Library before the due date to avoid overdue fines.",
+    "",
+    "— HETC Central Library",
+    "Hooghly Engineering and Technology College",
+  ].join("\n");
+
+  const html = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 520px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+      <div style="background: #0F1E4D; color: #ffffff; padding: 20px 24px;">
+        <h2 style="margin: 0; font-size: 18px;">HETC Central Library</h2>
+        <p style="margin: 4px 0 0; font-size: 12px; opacity: 0.9;">Upcoming Return Reminder</p>
+      </div>
+      <div style="padding: 24px; color: #0f172a;">
+        <p style="margin: 0 0 12px;">Hello <strong>${safeName}</strong>,</p>
+        <p style="margin: 0 0 16px; font-size: 14px; line-height: 1.5;">
+          Your borrowed book is due <strong>${dueLabel}</strong> (<strong>${dueStr}</strong>). Please return or renew it on time to avoid overdue fines.
+        </p>
+        <div style="background: #f1f5f9; border-left: 4px solid #0F1E4D; border-radius: 6px; padding: 14px 16px; margin: 16px 0; font-size: 13px; line-height: 1.6;">
+          <div><strong>Book:</strong> ${safeTitle}</div>
+          <div><strong>Copy Code:</strong> ${safeCopy}</div>
+          <div><strong>Receipt:</strong> ${safeReceipt}</div>
+          <div><strong>Due Date:</strong> ${dueStr}</div>
+        </div>
+        <p style="margin: 16px 0 0; font-size: 12px; color: #64748b;">
+          If you have already returned this book, please ignore this email.
+        </p>
+      </div>
+    </div>
+  `;
+
+  await deliverEmail({ to: params.to, subject, text, html });
+}
+
+/**
+ * Sends a college-branded overdue alert email with current overdue days and estimated fine.
+ */
+export async function sendOverdueAlertEmail(params: {
+  to: string;
+  fullName: string;
+  bookTitle: string;
+  copyCode: string;
+  receiptCode: string;
+  dueDate: Date;
+  overdueDays: number;
+  estimatedFineInr: number;
+}): Promise<void> {
+  const safeName = escapeHtml(params.fullName);
+  const safeTitle = escapeHtml(params.bookTitle);
+  const safeCopy = escapeHtml(params.copyCode);
+  const safeReceipt = escapeHtml(params.receiptCode);
+  const dueStr = formatReminderDate(params.dueDate);
+  const fineLine =
+    params.estimatedFineInr > 0
+      ? `Estimated Fine So Far: INR ${params.estimatedFineInr}`
+      : "Estimated Fine So Far: INR 0 (within grace period / exempt)";
+
+  const subject = `HETC Central Library — Overdue Alert: "${params.bookTitle}" (${params.overdueDays} day${params.overdueDays === 1 ? "" : "s"} overdue)`;
+  const text = [
+    `Hello ${params.fullName},`,
+    "",
+    `Your borrowed book is overdue by ${params.overdueDays} day(s). Please return it to the HETC Central Library as soon as possible.`,
+    "",
+    `Book Title: ${params.bookTitle}`,
+    `Copy Code: ${params.copyCode}`,
+    `Issue Receipt: ${params.receiptCode}`,
+    `Due Date: ${dueStr}`,
+    fineLine,
+    "",
+    "— HETC Central Library",
+    "Hooghly Engineering and Technology College",
+  ].join("\n");
+
+  const html = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 520px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+      <div style="background: #991b1b; color: #ffffff; padding: 20px 24px;">
+        <h2 style="margin: 0; font-size: 18px;">HETC Central Library</h2>
+        <p style="margin: 4px 0 0; font-size: 12px; opacity: 0.9;">Overdue Book Alert</p>
+      </div>
+      <div style="padding: 24px; color: #0f172a;">
+        <p style="margin: 0 0 12px;">Hello <strong>${safeName}</strong>,</p>
+        <p style="margin: 0 0 16px; font-size: 14px; line-height: 1.5;">
+          The book below is overdue by <strong>${params.overdueDays} day${params.overdueDays === 1 ? "" : "s"}</strong>. Please return it at the library counter as soon as possible.
+        </p>
+        <div style="background: #fef2f2; border-left: 4px solid #991b1b; border-radius: 6px; padding: 14px 16px; margin: 16px 0; font-size: 13px; line-height: 1.6;">
+          <div><strong>Book:</strong> ${safeTitle}</div>
+          <div><strong>Copy Code:</strong> ${safeCopy}</div>
+          <div><strong>Receipt:</strong> ${safeReceipt}</div>
+          <div><strong>Due Date:</strong> ${dueStr}</div>
+          <div><strong>${fineLine}</strong></div>
+        </div>
+        <p style="margin: 16px 0 0; font-size: 12px; color: #64748b;">
+          If you have already returned this book, please disregard this notice or contact the librarian.
+        </p>
+      </div>
+    </div>
+  `;
+
+  await deliverEmail({ to: params.to, subject, text, html });
+}
