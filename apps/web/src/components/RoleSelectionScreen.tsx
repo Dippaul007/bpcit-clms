@@ -42,7 +42,7 @@ export function RoleSelectionScreen() {
   const { theme, toggleTheme } = useTheme();
 
   return (
-    <main className="relative flex min-h-screen flex-col overflow-x-hidden bg-[#EEF2F7] text-[#0F1E4D] transition-colors duration-300 dark:bg-[#060d1f] dark:text-white">
+    <main className="relative flex min-h-screen flex-col overflow-x-hidden bg-[#EEF2F7] text-[#0F1E4D] dark:bg-[#060d1f] dark:text-white">
       {/* Dark mode subtle background glow */}
       <div className="pointer-events-none fixed inset-0 hidden overflow-hidden dark:block" aria-hidden="true">
         <div className="absolute -top-32 left-1/2 h-[420px] w-[720px] -translate-x-1/2 rounded-full bg-blue-600/20 blur-[120px]" />

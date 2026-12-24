@@ -166,7 +166,7 @@ function LoginContent() {
   const RoleIcon = activeConfig.icon;
 
   return (
-    <main className="relative flex min-h-screen flex-col items-center justify-center overflow-x-hidden bg-[#E8EEF6] px-4 py-8 text-[#0F1E4D] transition-colors duration-300 sm:px-6 sm:py-12 dark:bg-[#060d1f] dark:text-white">
+    <main className="relative flex min-h-screen flex-col items-center justify-center overflow-x-hidden bg-[#E8EEF6] px-4 py-8 text-[#0F1E4D] sm:px-6 sm:py-12 dark:bg-[#060d1f] dark:text-white">
 
 
       {/* Dark mode: subtle navy glow */}

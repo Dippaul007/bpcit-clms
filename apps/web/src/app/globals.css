@@ -6,89 +6,17 @@ body {
   @apply bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
 }
 
-/* Tell Android WebView to render native controls (dropdowns, scrollbars) dark in dark mode */
-html.dark {
-  color-scheme: dark;
+/* Silky-smooth GPU-composited Light/Dark theme switch (zero mismatched element lag) */
+.theme-switching,
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
+  animation-duration: 0s !important;
 }
 
-/* Fix html5-qrcode scanner styling for Light & Dark mode */
-#bpcit-camera-reader {
-  border: 1px solid #cbd5e1 !important;
-  border-radius: 0.75rem !important;
-  padding: 1rem !important;
-  overflow: hidden;
-  background-color: #ffffff !important;
-}
-
-html.dark #bpcit-camera-reader {
-  border-color: #334155 !important;
-  background-color: #0f172a !important;
-  color: #e2e8f0 !important;
-}
-
-/* Invert black camera/info SVG icons in dark mode */
-html.dark #bpcit-camera-reader img {
-  filter: invert(0.9) hue-rotate(180deg) !important;
-}
-
-/* Camera selector dropdown */
-#bpcit-camera-reader select,
-#html5-qrcode-select-camera {
-  display: inline-block !important;
-  max-width: 100% !important;
-  margin: 0.5rem auto !important;
-  padding: 0.5rem 0.75rem !important;
-  border-radius: 0.5rem !important;
-  border: 1px solid #cbd5e1 !important;
-  background-color: #f8fafc !important;
-  color: #0f172a !important;
-  font-size: 0.875rem !important;
-}
-
-html.dark #bpcit-camera-reader select,
-html.dark #html5-qrcode-select-camera {
-  border-color: #475569 !important;
-  background-color: #1e293b !important;
-  color: #f8fafc !important;
-}
-
-html.dark #bpcit-camera-reader select option,
-html.dark #html5-qrcode-select-camera option {
-  background-color: #1e293b !important;
-  color: #f8fafc !important;
-}
-
-/* Start / Stop Scanning buttons */
-#bpcit-camera-reader button,
-#html5-qrcode-button-camera-start,
-#html5-qrcode-button-camera-stop,
-#html5-qrcode-button-camera-permission {
-  margin: 0.5rem auto !important;
-  padding: 0.5rem 1.25rem !important;
-  border-radius: 0.5rem !important;
-  border: none !important;
-  background-color: #1e3a8a !important;
-  color: #ffffff !important;
-  font-size: 0.875rem !important;
-  font-weight: 600 !important;
-  cursor: pointer !important;
-}
-
-/* Links ("Scan an Image File") */
-#bpcit-camera-reader a,
-#html5-qrcode-anchor-scan-type-change {
-  color: #1e3a8a !important;
-  text-decoration: underline !important;
-  font-size: 0.875rem !important;
-}
-
-html.dark #bpcit-camera-reader a,
-html.dark #html5-qrcode-anchor-scan-type-change {
-  color: #60a5fa !important;
-}
-
-/* Status & helper text */
-html.dark #bpcit-camera-reader span,
-html.dark #bpcit-camera-reader div {
-  color: #cbd5e1;
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 }
