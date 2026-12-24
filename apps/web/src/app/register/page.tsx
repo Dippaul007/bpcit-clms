@@ -17,7 +17,7 @@ function RegisterRedirect() {
 
   if (rawRole === "student" || rawRole === "librarian" || rawRole === "admin") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#060d1f] text-white">
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-slate-900 dark:bg-[#060d1f] dark:text-white">
         <div className="h-10 w-10 animate-spin rounded-full border-4 border-blue-500 border-t-transparent" />
       </div>
     );
@@ -30,7 +30,7 @@ export default function RegisterPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-[#060d1f] text-white">
+        <div className="flex min-h-screen items-center justify-center bg-slate-50 text-slate-900 dark:bg-[#060d1f] dark:text-white">
           <div className="h-10 w-10 animate-spin rounded-full border-4 border-blue-500 border-t-transparent" />
         </div>
       }

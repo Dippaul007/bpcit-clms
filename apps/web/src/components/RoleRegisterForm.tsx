@@ -39,8 +39,8 @@ const ROLE_HINTS: Record<RegisterRoleType, string> = {
 };
 
 const INPUT_CLS =
-  "w-full rounded-xl border border-white/15 bg-slate-950/65 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-500/25 disabled:opacity-60";
-const LABEL_CLS = "mb-1.5 block text-xs font-medium text-slate-200";
+  "w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 disabled:opacity-60 dark:border-white/15 dark:bg-slate-950/65 dark:text-white dark:focus:border-blue-400 dark:focus:ring-blue-500/25";
+const LABEL_CLS = "mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-200";
 
 interface RoleRegisterFormProps {
   role: RegisterRoleType;
@@ -275,11 +275,11 @@ export function RoleRegisterForm({ role, onSwitchToLogin }: RoleRegisterFormProp
 
   return (
     <div>
-      <p className="mb-4 text-center text-xs text-blue-200/80">{ROLE_HINTS[role]}</p>
+      <p className="mb-4 text-center text-xs text-blue-700 dark:text-blue-200/80">{ROLE_HINTS[role]}</p>
 
       {error && (
-        <div className="mb-4 flex items-start gap-2 rounded-xl border border-red-400/30 bg-red-500/15 p-3 text-sm text-red-200">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-300" />
+        <div className="mb-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-400/30 dark:bg-red-500/15 dark:text-red-200">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-300" />
           <span>{error}</span>
         </div>
       )}
@@ -287,7 +287,7 @@ export function RoleRegisterForm({ role, onSwitchToLogin }: RoleRegisterFormProp
       {step === "form" && (
         <form onSubmit={handleSubmitDetails} className="space-y-3.5">
           {role === "STUDENT" && structureError && (
-            <div className="flex items-start gap-2 rounded-xl border border-amber-400/30 bg-amber-500/15 p-3 text-xs text-amber-200">
+            <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-400/30 dark:bg-amber-500/15 dark:text-amber-200">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{structureError}</span>
             </div>
@@ -441,7 +441,7 @@ export function RoleRegisterForm({ role, onSwitchToLogin }: RoleRegisterFormProp
               )}
 
               {!loadingStructure && departmentId && availableCourses.length === 0 && (
-                <div className="rounded-xl border border-amber-400/30 bg-amber-500/15 p-2.5 text-xs text-amber-200">
+                <div className="rounded-xl border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-800 dark:border-amber-400/30 dark:bg-amber-500/15 dark:text-amber-200">
                   No courses are set up for this department yet. Choose a department with a course (e.g. CSE) or ask the admin to add courses for this department.
                 </div>
               )}
@@ -479,12 +479,12 @@ export function RoleRegisterForm({ role, onSwitchToLogin }: RoleRegisterFormProp
 
       {step === "otp" && (
         <form onSubmit={handleVerifyOtp} className="space-y-4">
-          <div className="rounded-xl border border-blue-400/25 bg-blue-500/10 p-4 text-center">
-            <MailCheck className="mx-auto mb-2 h-8 w-8 text-sky-400" />
-            <p className="text-sm font-medium text-slate-200">
+          <div className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-center dark:border-blue-400/25 dark:bg-blue-500/10">
+            <MailCheck className="mx-auto mb-2 h-8 w-8 text-blue-600 dark:text-sky-400" />
+            <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
               Enter the 6-digit OTP sent to
             </p>
-            <p className="mt-0.5 text-sm font-semibold text-sky-300">{email}</p>
+            <p className="mt-0.5 text-sm font-semibold text-blue-700 dark:text-sky-300">{email}</p>
           </div>
 
           <input
@@ -495,7 +495,7 @@ export function RoleRegisterForm({ role, onSwitchToLogin }: RoleRegisterFormProp
             value={otp}
             onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
             placeholder="000000"
-            className="w-full rounded-xl border border-white/15 bg-slate-950/70 px-4 py-3 text-center font-mono text-2xl font-bold tracking-[0.5em] text-white outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-500/25"
+            className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-center font-mono text-2xl font-bold tracking-[0.5em] text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 dark:border-white/15 dark:bg-slate-950/70 dark:text-white dark:focus:border-blue-400 dark:focus:ring-blue-500/25"
           />
 
           <button
@@ -507,12 +507,12 @@ export function RoleRegisterForm({ role, onSwitchToLogin }: RoleRegisterFormProp
             Verify Email &amp; Complete Registration
           </button>
 
-          <div className="text-center text-xs text-slate-400">
+          <div className="text-center text-xs text-slate-500 dark:text-slate-400">
             <button
               type="button"
               disabled={cooldown > 0}
               onClick={handleResendOtp}
-              className="font-semibold text-sky-400 hover:underline disabled:text-slate-500"
+              className="font-semibold text-blue-700 hover:underline disabled:text-slate-400 dark:text-sky-400 dark:disabled:text-slate-500"
             >
               {cooldown > 0 ? `Resend OTP in ${cooldown}s` : "Resend OTP"}
             </button>
@@ -522,25 +522,25 @@ export function RoleRegisterForm({ role, onSwitchToLogin }: RoleRegisterFormProp
 
       {step === "done" && (
         <div className="space-y-4 text-center">
-          <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-400" />
-          <h3 className="text-lg font-bold text-white">Email Verified!</h3>
+          <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600 dark:text-emerald-400" />
+          <h3 className="text-lg font-bold text-slate-900 dark:text-white">Email Verified!</h3>
           {enrollmentNumber && (
-            <div className="rounded-xl border border-white/10 bg-slate-950/60 p-3">
-              <p className="text-xs text-slate-400">Permanent Library Enrollment Number</p>
-              <p className="mt-1 font-mono text-lg font-bold text-sky-300">
+            <div className="rounded-xl border border-slate-200 bg-slate-100 p-3 dark:border-white/10 dark:bg-slate-950/60">
+              <p className="text-xs text-slate-500 dark:text-slate-400">Permanent Library Enrollment Number</p>
+              <p className="mt-1 font-mono text-lg font-bold text-blue-700 dark:text-sky-300">
                 {enrollmentNumber}
               </p>
             </div>
           )}
           {employeeCode && (
-            <div className="rounded-xl border border-white/10 bg-slate-950/60 p-3">
-              <p className="text-xs text-slate-400">Staff Employee Code</p>
-              <p className="mt-1 font-mono text-lg font-bold text-sky-300">
+            <div className="rounded-xl border border-slate-200 bg-slate-100 p-3 dark:border-white/10 dark:bg-slate-950/60">
+              <p className="text-xs text-slate-500 dark:text-slate-400">Staff Employee Code</p>
+              <p className="mt-1 font-mono text-lg font-bold text-blue-700 dark:text-sky-300">
                 {employeeCode}
               </p>
             </div>
           )}
-          <p className="text-xs leading-relaxed text-slate-300">
+          <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
             {role === "ADMIN"
               ? "Your Admin registration is pending approval by a Super Admin. You will be able to sign in once approved."
               : role === "LIBRARIAN"
