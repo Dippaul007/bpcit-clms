@@ -167,11 +167,7 @@ function LoginContent() {
 
   return (
     <main className="relative flex min-h-screen flex-col items-center justify-center overflow-x-hidden bg-[#E8EEF6] px-4 py-8 text-[#0F1E3D] transition-colors duration-300 sm:px-6 sm:py-12 dark:bg-[#060d1f] dark:text-white">
-      {/* Light mode: crisp navy top band */}
-      <div
-        className="pointer-events-none fixed inset-x-0 top-0 h-[34vh] min-h-[220px] bg-gradient-to-b from-[#0F1E3D] to-[#1A3365] dark:hidden"
-        aria-hidden="true"
-      />
+
 
       {/* Dark mode: subtle navy glow */}
       <div className="pointer-events-none fixed inset-0 hidden overflow-hidden dark:block" aria-hidden="true">
@@ -185,7 +181,7 @@ function LoginContent() {
         <div className="mb-4 flex items-center justify-between gap-2">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white shadow-sm backdrop-blur-md transition hover:bg-white/20 dark:border-white/10 dark:bg-slate-900/70 dark:text-slate-200 dark:hover:border-blue-400/40 dark:hover:bg-slate-800/80 dark:hover:text-white"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBD5E6] bg-white px-3.5 py-2 text-xs font-semibold text-[#0F1E3D] shadow-sm transition hover:border-[#0F1E3D] hover:bg-[#F5F8FC] dark:border-white/10 dark:bg-slate-900/70 dark:text-slate-200 dark:hover:border-blue-400/40 dark:hover:bg-slate-800/80 dark:hover:text-white"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Back to Role Selection</span>
@@ -195,7 +191,7 @@ function LoginContent() {
             type="button"
             onClick={toggleTheme}
             aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-3 py-2 text-xs font-semibold text-white shadow-sm backdrop-blur-md transition hover:bg-white/20 dark:border-white/15 dark:bg-slate-900/75 dark:text-slate-200 dark:hover:border-blue-400/40 dark:hover:text-white"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBD5E6] bg-white px-3 py-2 text-xs font-semibold text-[#0F1E3D] shadow-sm transition hover:border-[#0F1E3D] hover:bg-[#F5F8FC] dark:border-white/15 dark:bg-slate-900/75 dark:text-slate-200 dark:hover:border-blue-400/40 dark:hover:text-white"
           >
             {theme === "dark" ? (
               <>
@@ -204,7 +200,7 @@ function LoginContent() {
               </>
             ) : (
               <>
-                <Moon className="h-4 w-4 text-white" />
+                <Moon className="h-4 w-4 text-[#0F1E3D]" />
                 <span>Dark</span>
               </>
             )}
