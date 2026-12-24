@@ -166,7 +166,7 @@ function LoginContent() {
   const RoleIcon = activeConfig.icon;
 
   return (
-    <main className="relative flex min-h-screen flex-col items-center justify-center overflow-x-hidden bg-[#E8EEF6] px-4 py-8 text-[#0F1E3D] transition-colors duration-300 sm:px-6 sm:py-12 dark:bg-[#060d1f] dark:text-white">
+    <main className="relative flex min-h-screen flex-col items-center justify-center overflow-x-hidden bg-[#E8EEF6] px-4 py-8 text-[#0F1E4D] transition-colors duration-300 sm:px-6 sm:py-12 dark:bg-[#060d1f] dark:text-white">
 
 
       {/* Dark mode: subtle navy glow */}
@@ -181,7 +181,7 @@ function LoginContent() {
         <div className="mb-4 flex items-center justify-between gap-2">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBD5E6] bg-white px-3.5 py-2 text-xs font-semibold text-[#0F1E3D] shadow-sm transition hover:border-[#0F1E3D] hover:bg-[#F5F8FC] dark:border-white/10 dark:bg-slate-900/70 dark:text-slate-200 dark:hover:border-blue-400/40 dark:hover:bg-slate-800/80 dark:hover:text-white"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBD5E6] bg-white px-3.5 py-2 text-xs font-semibold text-[#0F1E4D] shadow-sm transition hover:border-[#0F1E4D] hover:bg-[#F5F8FC] dark:border-white/10 dark:bg-slate-900/70 dark:text-slate-200 dark:hover:border-blue-400/40 dark:hover:bg-slate-800/80 dark:hover:text-white"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Back to Role Selection</span>
@@ -191,7 +191,7 @@ function LoginContent() {
             type="button"
             onClick={toggleTheme}
             aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBD5E6] bg-white px-3 py-2 text-xs font-semibold text-[#0F1E3D] shadow-sm transition hover:border-[#0F1E3D] hover:bg-[#F5F8FC] dark:border-white/15 dark:bg-slate-900/75 dark:text-slate-200 dark:hover:border-blue-400/40 dark:hover:text-white"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBD5E6] bg-white px-3 py-2 text-xs font-semibold text-[#0F1E4D] shadow-sm transition hover:border-[#0F1E4D] hover:bg-[#F5F8FC] dark:border-white/15 dark:bg-slate-900/75 dark:text-slate-200 dark:hover:border-blue-400/40 dark:hover:text-white"
           >
             {theme === "dark" ? (
               <>
@@ -200,7 +200,7 @@ function LoginContent() {
               </>
             ) : (
               <>
-                <Moon className="h-4 w-4 text-[#0F1E3D]" />
+                <Moon className="h-4 w-4 text-[#0F1E4D]" />
                 <span>Dark</span>
               </>
             )}
@@ -208,10 +208,10 @@ function LoginContent() {
         </div>
 
         {/* Auth Card */}
-        <div className="overflow-hidden rounded-2xl border border-[#CBD5E6] bg-white shadow-[0_20px_50px_rgba(15,30,61,0.16)] dark:border-white/10 dark:bg-slate-900/80 dark:shadow-[0_24px_70px_rgba(0,0,0,0.45)] dark:backdrop-blur-xl">
+        <div className="overflow-hidden rounded-2xl border border-[#CBD5E6] bg-white shadow-[0_20px_50px_rgba(15,30,77,0.16)] dark:border-white/10 dark:bg-slate-900/80 dark:shadow-[0_24px_70px_rgba(0,0,0,0.45)] dark:backdrop-blur-xl">
           {/* Card Navy Header Band */}
-          <div className="bg-[#0F1E3D] px-6 py-6 text-center text-white dark:border-b dark:border-white/10 dark:bg-[#0D1A35]">
-            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl border border-white/20 bg-white text-[#0F1E3D] shadow-md dark:bg-blue-500/20 dark:text-blue-200">
+          <div className="bg-[#0F1E4D] px-6 py-6 text-center text-white dark:border-b dark:border-white/10 dark:bg-[#0F1E4D]">
+            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl border border-white/20 bg-white text-[#0F1E4D] shadow-md dark:bg-blue-500/20 dark:text-blue-200">
               <Library className="h-6 w-6" />
             </div>
             <p className="text-xs font-semibold tracking-wide text-white/80">
@@ -242,8 +242,8 @@ function LoginContent() {
                 onClick={() => switchMode("login")}
                 className={`rounded-lg py-2 text-xs font-semibold transition sm:text-sm ${
                   mode === "login"
-                    ? "bg-[#0F1E3D] text-white shadow dark:bg-blue-600"
-                    : "text-[#3B4C6B] hover:text-[#0F1E3D] dark:text-slate-300 dark:hover:text-white"
+                    ? "bg-[#0F1E4D] text-white shadow dark:bg-blue-600"
+                    : "text-[#3B4C6B] hover:text-[#0F1E4D] dark:text-slate-300 dark:hover:text-white"
                 }`}
               >
                 Sign In
@@ -255,8 +255,8 @@ function LoginContent() {
                 onClick={() => switchMode("register")}
                 className={`rounded-lg py-2 text-xs font-semibold transition sm:text-sm ${
                   mode === "register"
-                    ? "bg-[#0F1E3D] text-white shadow dark:bg-blue-600"
-                    : "text-[#3B4C6B] hover:text-[#0F1E3D] dark:text-slate-300 dark:hover:text-white"
+                    ? "bg-[#0F1E4D] text-white shadow dark:bg-blue-600"
+                    : "text-[#3B4C6B] hover:text-[#0F1E4D] dark:text-slate-300 dark:hover:text-white"
                 }`}
               >
                 Register
@@ -266,15 +266,15 @@ function LoginContent() {
             {mode === "login" ? (
               <>
                 {serverError && (
-                  <div className="mb-4 flex items-start gap-2 rounded-xl border border-[#0F1E3D]/25 bg-[#EEF3F9] p-3 text-sm text-[#0F1E3D] dark:border-red-400/30 dark:bg-red-500/15 dark:text-red-200">
-                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#0F1E3D] dark:text-red-300" />
+                  <div className="mb-4 flex items-start gap-2 rounded-xl border border-[#0F1E4D]/25 bg-[#EEF3F9] p-3 text-sm text-[#0F1E4D] dark:border-red-400/30 dark:bg-red-500/15 dark:text-red-200">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#0F1E4D] dark:text-red-300" />
                     <span>{serverError}</span>
                   </div>
                 )}
 
                 <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
                   <div>
-                    <label className="mb-1.5 block text-xs font-semibold text-[#0F1E3D] dark:text-slate-200">
+                    <label className="mb-1.5 block text-xs font-semibold text-[#0F1E4D] dark:text-slate-200">
                       {activeConfig.fieldLabel}
                     </label>
                     <input
@@ -282,10 +282,10 @@ function LoginContent() {
                       autoComplete="username"
                       placeholder={activeConfig.placeholder}
                       {...register("identifier")}
-                      className="w-full rounded-xl border border-[#B8C5DA] bg-white px-3.5 py-2.5 text-sm text-[#0F1E3D] placeholder-[#7A8AA6] outline-none transition focus:border-[#0F1E3D] focus:ring-2 focus:ring-[#0F1E3D]/15 dark:border-white/15 dark:bg-slate-950/65 dark:text-white dark:placeholder-slate-400 dark:focus:border-blue-400 dark:focus:ring-blue-500/25"
+                      className="w-full rounded-xl border border-[#B8C5DA] bg-white px-3.5 py-2.5 text-sm text-[#0F1E4D] placeholder-[#7A8AA6] outline-none transition focus:border-[#0F1E4D] focus:ring-2 focus:ring-[#0F1E4D]/15 dark:border-white/15 dark:bg-slate-950/65 dark:text-white dark:placeholder-slate-400 dark:focus:border-blue-400 dark:focus:ring-blue-500/25"
                     />
                     {(errors.identifier || errors.email) && (
-                      <p className="mt-1 text-xs font-medium text-[#0F1E3D] dark:text-red-300">
+                      <p className="mt-1 text-xs font-medium text-[#0F1E4D] dark:text-red-300">
                         {errors.identifier?.message || errors.email?.message}
                       </p>
                     )}
@@ -293,12 +293,12 @@ function LoginContent() {
 
                   <div>
                     <div className="mb-1.5 flex items-center justify-between">
-                      <label className="block text-xs font-semibold text-[#0F1E3D] dark:text-slate-200">
+                      <label className="block text-xs font-semibold text-[#0F1E4D] dark:text-slate-200">
                         Password
                       </label>
                       <Link
                         href="/forgot-password"
-                        className="text-xs font-semibold text-[#1A3365] hover:underline dark:text-blue-300"
+                        className="text-xs font-semibold text-[#182D6B] hover:underline dark:text-blue-300"
                       >
                         Forgot password?
                       </Link>
@@ -308,10 +308,10 @@ function LoginContent() {
                       autoComplete="current-password"
                       placeholder="••••••••"
                       {...register("password")}
-                      className="w-full rounded-xl border border-[#B8C5DA] bg-white px-3.5 py-2.5 text-sm text-[#0F1E3D] placeholder-[#7A8AA6] outline-none transition focus:border-[#0F1E3D] focus:ring-2 focus:ring-[#0F1E3D]/15 dark:border-white/15 dark:bg-slate-950/65 dark:text-white dark:placeholder-slate-400 dark:focus:border-blue-400 dark:focus:ring-blue-500/25"
+                      className="w-full rounded-xl border border-[#B8C5DA] bg-white px-3.5 py-2.5 text-sm text-[#0F1E4D] placeholder-[#7A8AA6] outline-none transition focus:border-[#0F1E4D] focus:ring-2 focus:ring-[#0F1E4D]/15 dark:border-white/15 dark:bg-slate-950/65 dark:text-white dark:placeholder-slate-400 dark:focus:border-blue-400 dark:focus:ring-blue-500/25"
                     />
                     {errors.password && (
-                      <p className="mt-1 text-xs font-medium text-[#0F1E3D] dark:text-red-300">
+                      <p className="mt-1 text-xs font-medium text-[#0F1E4D] dark:text-red-300">
                         {errors.password.message}
                       </p>
                     )}
@@ -320,7 +320,7 @@ function LoginContent() {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0F1E3D] px-4 py-3 text-sm font-semibold text-white shadow-md shadow-[#0F1E3D]/25 transition hover:bg-[#1A3365] disabled:opacity-60 dark:bg-blue-600 dark:hover:bg-blue-500"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0F1E4D] px-4 py-3 text-sm font-semibold text-white shadow-md shadow-[#0F1E4D]/25 transition hover:bg-[#182D6B] disabled:opacity-60 dark:bg-blue-600 dark:hover:bg-blue-500"
                   >
                     {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
                     {isSubmitting ? "Signing in..." : activeConfig.buttonLabel}
@@ -332,7 +332,7 @@ function LoginContent() {
                   <button
                     type="button"
                     onClick={() => switchMode("register")}
-                    className="font-semibold text-[#0F1E3D] hover:underline dark:text-blue-300"
+                    className="font-semibold text-[#0F1E4D] hover:underline dark:text-blue-300"
                   >
                     Register here
                   </button>
@@ -356,7 +356,7 @@ export default function LoginPage() {
     <Suspense
       fallback={
         <div className="flex min-h-screen items-center justify-center bg-[#E8EEF6] dark:bg-[#060d1f]">
-          <div className="h-10 w-10 animate-spin rounded-full border-4 border-[#0F1E3D] border-t-transparent dark:border-blue-500" />
+          <div className="h-10 w-10 animate-spin rounded-full border-4 border-[#0F1E4D] border-t-transparent dark:border-blue-500" />
         </div>
       }
     >

@@ -42,7 +42,7 @@ export function RoleSelectionScreen() {
   const { theme, toggleTheme } = useTheme();
 
   return (
-    <main className="relative flex min-h-screen flex-col overflow-x-hidden bg-[#EEF2F7] text-[#0F1E3D] transition-colors duration-300 dark:bg-[#060d1f] dark:text-white">
+    <main className="relative flex min-h-screen flex-col overflow-x-hidden bg-[#EEF2F7] text-[#0F1E4D] transition-colors duration-300 dark:bg-[#060d1f] dark:text-white">
       {/* Dark mode subtle background glow */}
       <div className="pointer-events-none fixed inset-0 hidden overflow-hidden dark:block" aria-hidden="true">
         <div className="absolute -top-32 left-1/2 h-[420px] w-[720px] -translate-x-1/2 rounded-full bg-blue-600/20 blur-[120px]" />
@@ -51,7 +51,7 @@ export function RoleSelectionScreen() {
       </div>
 
       {/* Top Navy Hero Section — normal flow so text is NEVER clipped at any screen height */}
-      <section className="relative bg-gradient-to-b from-[#0C1933] via-[#102145] to-[#172F61] px-4 pb-28 pt-16 text-center text-white sm:px-6 sm:pb-32 sm:pt-20 dark:bg-transparent dark:bg-none dark:pb-12">
+      <section className="relative bg-[#0F1E4D] px-4 pb-28 pt-16 text-center text-white sm:px-6 sm:pb-32 sm:pt-20 dark:bg-transparent dark:bg-none dark:pb-12">
         {/* Top-right Theme Toggle */}
         <div className="absolute right-4 top-4 z-20 sm:right-6 sm:top-6">
           <button
@@ -75,7 +75,7 @@ export function RoleSelectionScreen() {
         </div>
 
         <div className="relative z-10 mx-auto max-w-2xl">
-          <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-white/20 bg-white text-[#0F1E3D] shadow-[0_12px_32px_rgba(0,0,0,0.28)] dark:bg-[#173063] dark:text-white">
+          <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-white/20 bg-white text-[#0F1E4D] shadow-[0_12px_32px_rgba(0,0,0,0.28)] dark:bg-[#173063] dark:text-white">
             <Library className="h-8 w-8" />
           </div>
           <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl md:text-5xl">
@@ -102,20 +102,20 @@ export function RoleSelectionScreen() {
               <Link
                 key={card.key}
                 href={card.href}
-                className="group flex min-h-[215px] flex-col justify-between rounded-2xl border border-[#CBD5E6] bg-white p-7 shadow-[0_16px_40px_rgba(15,30,61,0.10)] transition duration-300 hover:-translate-y-1 hover:border-[#0F1E3D] hover:shadow-[0_22px_48px_rgba(15,30,61,0.18)] focus:outline-none focus:ring-2 focus:ring-[#0F1E3D]/40 sm:min-h-[235px] dark:border-white/10 dark:bg-slate-900/75 dark:shadow-[0_18px_50px_rgba(0,0,0,0.35)] dark:backdrop-blur-xl dark:hover:border-blue-400/60"
+                className="group flex min-h-[215px] flex-col justify-between rounded-2xl border border-[#CBD5E6] bg-white p-7 shadow-[0_16px_40px_rgba(15,30,77,0.10)] transition duration-300 hover:-translate-y-1 hover:border-[#0F1E4D] hover:shadow-[0_22px_48px_rgba(15,30,77,0.18)] focus:outline-none focus:ring-2 focus:ring-[#0F1E4D]/40 sm:min-h-[235px] dark:border-white/10 dark:bg-slate-900/75 dark:shadow-[0_18px_50px_rgba(0,0,0,0.35)] dark:backdrop-blur-xl dark:hover:border-blue-400/60"
               >
                 <div>
                   <div className="mb-5 flex items-center justify-between gap-2">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#0F1E3D] text-white shadow-sm transition duration-300 group-hover:bg-[#1C3A75] dark:bg-blue-500/20 dark:text-blue-200 dark:ring-1 dark:ring-blue-400/30">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#0F1E4D] text-white shadow-sm transition duration-300 group-hover:bg-[#182D6B] dark:bg-blue-500/20 dark:text-blue-200 dark:ring-1 dark:ring-blue-400/30">
                       <Icon className="h-6 w-6" />
                     </div>
                     {card.badge && (
-                      <span className="rounded-full border border-[#CBD5E6] bg-[#EEF2F7] px-2.5 py-1 text-[11px] font-semibold text-[#0F1E3D] dark:border-blue-400/30 dark:bg-blue-500/15 dark:text-blue-200">
+                      <span className="rounded-full border border-[#CBD5E6] bg-[#EEF2F7] px-2.5 py-1 text-[11px] font-semibold text-[#0F1E4D] dark:border-blue-400/30 dark:bg-blue-500/15 dark:text-blue-200">
                         {card.badge}
                       </span>
                     )}
                   </div>
-                  <h2 className="text-xl font-bold tracking-tight text-[#0F1E3D] dark:text-white">
+                  <h2 className="text-xl font-bold tracking-tight text-[#0F1E4D] dark:text-white">
                     {card.title}
                   </h2>
                   <p className="mt-2.5 text-sm leading-relaxed text-[#3B4C6B] dark:text-slate-300/85">
@@ -123,7 +123,7 @@ export function RoleSelectionScreen() {
                   </p>
                 </div>
 
-                <div className="mt-6 flex items-center gap-1.5 text-sm font-semibold text-[#0F1E3D] dark:text-blue-300">
+                <div className="mt-6 flex items-center gap-1.5 text-sm font-semibold text-[#0F1E4D] dark:text-blue-300">
                   <span>Select Role</span>
                   <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
                 </div>
