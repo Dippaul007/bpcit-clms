@@ -449,3 +449,57 @@ export async function sendOverdueAlertEmail(params: {
 
   await deliverEmail({ to: params.to, subject, text, html });
 }
+
+/**
+ * Sends a college-branded holiday closure announcement email to Students, Librarians, and Faculty.
+ */
+export async function sendHolidayAnnouncementEmail(params: {
+  to: string;
+  fullName: string;
+  holidayName: string;
+  holidayDate: Date;
+  description?: string | null;
+}): Promise<void> {
+  const safeName = escapeHtml(params.fullName);
+  const safeHoliday = escapeHtml(params.holidayName);
+  const dateStr = formatReminderDate(params.holidayDate);
+  const safeDesc = params.description?.trim() ? escapeHtml(params.description.trim()) : "";
+
+  const subject = `HETC Central Library — Holiday Notice: ${params.holidayName} (${dateStr})`;
+  const text = [
+    `Hello ${params.fullName},`,
+    "",
+    `Please note that the HETC Central Library will remain closed on ${dateStr} on account of ${params.holidayName}.`,
+    ...(params.description?.trim() ? ["", params.description.trim()] : []),
+    "",
+    "Any book due date falling on this holiday is automatically extended to the next working day.",
+    "",
+    "— HETC Central Library",
+    "Hooghly Engineering and Technology College",
+  ].join("\n");
+
+  const html = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 520px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+      <div style="background: #0F1E4D; color: #ffffff; padding: 20px 24px;">
+        <h2 style="margin: 0; font-size: 18px;">HETC Central Library</h2>
+        <p style="margin: 4px 0 0; font-size: 12px; opacity: 0.9;">Library Holiday Notice</p>
+      </div>
+      <div style="padding: 24px; color: #0f172a;">
+        <p style="margin: 0 0 12px;">Hello <strong>${safeName}</strong>,</p>
+        <p style="margin: 0 0 16px; font-size: 14px; line-height: 1.5;">
+          Please note that the HETC Central Library will remain closed on the date below:
+        </p>
+        <div style="background: #f1f5f9; border-left: 4px solid #0F1E4D; border-radius: 6px; padding: 14px 16px; margin: 16px 0; font-size: 13px; line-height: 1.6;">
+          <div><strong>Holiday:</strong> ${safeHoliday}</div>
+          <div><strong>Date:</strong> ${dateStr}</div>
+          ${safeDesc ? `<div><strong>Note:</strong> ${safeDesc}</div>` : ""}
+        </div>
+        <p style="margin: 16px 0 0; font-size: 12px; color: #64748b;">
+          Book due dates falling on this holiday are automatically shifted to the next working day.
+        </p>
+      </div>
+    </div>
+  `;
+
+  await deliverEmail({ to: params.to, subject, text, html });
+}

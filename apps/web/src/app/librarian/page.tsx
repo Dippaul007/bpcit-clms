@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useEffect, useState, useCallback } from "react";
-import { BookOpen, Layers, CheckCircle, ArrowUpRight, UserCheck, AlertCircle } from "lucide-react";
+import { BookOpen, Layers, CheckCircle, ArrowUpRight, UserCheck, AlertCircle, Megaphone, Trash2, Calendar } from "lucide-react";
 import { PortalLayout } from "@/components/PortalLayout";
 import { apiFetch } from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
 
 interface LibrarianDashboardData {
   totalCatalogTitles: number;
@@ -13,6 +14,7 @@ interface LibrarianDashboardData {
   pendingApprovalsCount: number;
   overdueTransactionsCount: number;
   pendingReservationsCount: number;
+  announcements?: Array<{ id: string; title: string; content: string; isPinned: boolean; publishedAt: string }>;
   recentTransactions: Array<{
     id: string;
     receiptCode: string;
@@ -37,7 +39,24 @@ interface PendingStudent {
   };
 }
 
+interface HolidayRow {
+  id: string;
+  date: string;
+  name: string;
+}
+
 export default function LibrarianDashboardPage() {
+  const { user } = useAuth();
+  const canDeleteHolidays = Boolean(
+    user &&
+      (user.role === "SUPER_ADMIN" ||
+        user.role === "ADMIN" ||
+        (user.role === "LIBRARIAN" &&
+          user.librarianProfile?.designation &&
+          /chief/i.test(user.librarianProfile.designation)))
+  );
+  const [holidays, setHolidays] = useState<HolidayRow[]>([]);
+  const [deletingHolidayId, setDeletingHolidayId] = useState<string | null>(null);
   const [data, setData] = useState<LibrarianDashboardData | null>(null);
   const [pendingStudents, setPendingStudents] = useState<PendingStudent[]>([]);
   const [approvingId, setApprovingId] = useState<string | null>(null);
@@ -45,12 +64,14 @@ export default function LibrarianDashboardPage() {
 
   const loadData = useCallback(async () => {
     try {
-      const [dashRes, pendingRes] = await Promise.all([
+      const [dashRes, pendingRes, holidayRes] = await Promise.all([
         apiFetch<LibrarianDashboardData>("/dashboard/librarian"),
         apiFetch<PendingStudent[]>("/users/pending"),
+        apiFetch<HolidayRow[]>("/settings/holidays").catch(() => ({ data: [] as HolidayRow[] })),
       ]);
       setData(dashRes.data);
       setPendingStudents(pendingRes.data);
+      setHolidays(holidayRes.data || []);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load librarian dashboard");
     }
@@ -59,6 +80,21 @@ export default function LibrarianDashboardPage() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  const handleDeleteHoliday = async (holiday: HolidayRow) => {
+    if (!window.confirm(`Delete holiday "${holiday.name}"?`)) return;
+    setDeletingHolidayId(holiday.id);
+    setError(null);
+    try {
+      await apiFetch(`/settings/holidays/${holiday.id}`, { method: "DELETE" });
+      setHolidays((prev) => prev.filter((h) => h.id !== holiday.id));
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to delete holiday.");
+    } finally {
+      setDeletingHolidayId(null);
+    }
+  };
 
   const handleApprove = async (userId: string) => {
     setApprovingId(userId);
@@ -182,6 +218,63 @@ export default function LibrarianDashboardPage() {
               </div>
             )}
           </div>
+        </div>
+
+        {/* Library Announcements */}
+        <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+          <div className="mb-4 flex items-center gap-2">
+            <Megaphone className="h-4 w-4 text-navy-700 dark:text-blue-400" />
+            <h3 className="text-base font-semibold text-slate-900 dark:text-white">
+              Library Announcements &amp; Holidays
+            </h3>
+          </div>
+          {!data?.announcements || data.announcements.length === 0 ? (
+            <p className="py-6 text-center text-sm text-slate-500">No announcements at this time.</p>
+          ) : (
+            <div className="space-y-3">
+              {data.announcements.map((a) => (
+                <div
+                  key={a.id}
+                  className="rounded-lg border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/50"
+                >
+                  <p className="text-sm font-semibold text-slate-900 dark:text-white">{a.title}</p>
+                  <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{a.content}</p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {holidays.length > 0 && (
+            <div className="mt-4 border-t border-slate-100 pt-4 dark:border-slate-800">
+              <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <Calendar className="h-3.5 w-3.5" />
+                Scheduled Library Holidays
+              </div>
+              <ul className="divide-y text-sm dark:divide-slate-800">
+                {holidays.map((h) => (
+                  <li key={h.id} className="flex items-center justify-between gap-3 py-2">
+                    <span className="font-medium text-slate-900 dark:text-white">{h.name}</span>
+                    <div className="flex items-center gap-3">
+                      <span className="font-mono text-xs text-slate-500">
+                        {new Date(h.date).toLocaleDateString("en-IN")}
+                      </span>
+                      {canDeleteHolidays && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteHoliday(h)}
+                          disabled={deletingHolidayId === h.id}
+                          className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50 dark:border-rose-900/50 dark:text-rose-400 dark:hover:bg-rose-950/40"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          {deletingHolidayId === h.id ? "Deleting..." : "Delete"}
+                        </button>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       </div>
     </PortalLayout>

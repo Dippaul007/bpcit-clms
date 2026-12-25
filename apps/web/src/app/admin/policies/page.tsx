@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Settings, Save, CalendarPlus, CheckCircle2 } from "lucide-react";
+import { Settings, Save, CalendarPlus, CheckCircle2, Trash2, AlertCircle } from "lucide-react";
 import { PortalLayout } from "@/components/PortalLayout";
 import { apiFetch } from "@/lib/api";
 
@@ -23,6 +23,8 @@ export default function AdminPoliciesPage() {
   const [holidayDate, setHolidayDate] = useState("");
   const [holidayName, setHolidayName] = useState("");
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const load = async () => {
     const res = await apiFetch<{ settings: SettingRow[]; holidays: HolidayRow[] }>("/settings");
@@ -36,24 +38,50 @@ export default function AdminPoliciesPage() {
 
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
-    await apiFetch("/settings", {
-      method: "PUT",
-      body: JSON.stringify({
-        settings: settings.map((s) => ({ key: s.key, value: s.value })),
-      }),
-    });
-    setSavedMsg("Library policies saved successfully.");
+    setErrorMsg(null);
+    try {
+      await apiFetch("/settings", {
+        method: "PUT",
+        body: JSON.stringify({
+          settings: settings.map((s) => ({ key: s.key, value: s.value })),
+        }),
+      });
+      setSavedMsg("Library policies saved successfully.");
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Failed to save policies.");
+    }
   };
 
   const handleAddHoliday = async (e: React.FormEvent) => {
     e.preventDefault();
-    await apiFetch("/settings/holidays", {
-      method: "POST",
-      body: JSON.stringify({ date: holidayDate, name: holidayName }),
-    });
-    setHolidayDate("");
-    setHolidayName("");
-    await load();
+    setErrorMsg(null);
+    try {
+      await apiFetch("/settings/holidays", {
+        method: "POST",
+        body: JSON.stringify({ date: holidayDate, name: holidayName }),
+      });
+      setHolidayDate("");
+      setHolidayName("");
+      setSavedMsg("Holiday added and announced to students & librarians.");
+      await load();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Failed to add holiday.");
+    }
+  };
+
+  const handleDeleteHoliday = async (holiday: HolidayRow) => {
+    if (!window.confirm(`Delete holiday "${holiday.name}"?`)) return;
+    setErrorMsg(null);
+    setDeletingId(holiday.id);
+    try {
+      await apiFetch(`/settings/holidays/${holiday.id}`, { method: "DELETE" });
+      setHolidays((prev) => prev.filter((h) => h.id !== holiday.id));
+      setSavedMsg(`Holiday "${holiday.name}" deleted.`);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Failed to delete holiday.");
+    } finally {
+      setDeletingId(null);
+    }
   };
 
   return (
@@ -65,9 +93,16 @@ export default function AdminPoliciesPage() {
         </div>
 
         {savedMsg && (
-          <div className="flex items-center gap-2 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">
-            <CheckCircle2 className="h-4 w-4" />
-            {savedMsg}
+          <div className="flex items-center gap-2 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <span>{savedMsg}</span>
+          </div>
+        )}
+
+        {errorMsg && (
+          <div className="flex items-center gap-2 rounded-lg bg-rose-50 p-3 text-sm text-rose-800 dark:bg-rose-950/40 dark:text-rose-300">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>{errorMsg}</span>
           </div>
         )}
 
@@ -128,16 +163,31 @@ export default function AdminPoliciesPage() {
               Add Holiday
             </button>
           </form>
-          <ul className="divide-y text-sm dark:divide-slate-800">
-            {holidays.map((h) => (
-              <li key={h.id} className="flex justify-between py-2">
-                <span>{h.name}</span>
-                <span className="font-mono text-xs text-slate-500">
-                  {new Date(h.date).toLocaleDateString("en-IN")}
-                </span>
-              </li>
-            ))}
-          </ul>
+          {holidays.length === 0 ? (
+            <p className="py-4 text-center text-sm text-slate-500">No holidays scheduled.</p>
+          ) : (
+            <ul className="divide-y text-sm dark:divide-slate-800">
+              {holidays.map((h) => (
+                <li key={h.id} className="flex items-center justify-between gap-3 py-2.5">
+                  <span className="font-medium text-slate-900 dark:text-white">{h.name}</span>
+                  <div className="flex items-center gap-3">
+                    <span className="font-mono text-xs text-slate-500">
+                      {new Date(h.date).toLocaleDateString("en-IN")}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteHoliday(h)}
+                      disabled={deletingId === h.id}
+                      className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50 dark:border-rose-900/50 dark:text-rose-400 dark:hover:bg-rose-950/40"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      {deletingId === h.id ? "Deleting..." : "Delete"}
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </div>
     </PortalLayout>

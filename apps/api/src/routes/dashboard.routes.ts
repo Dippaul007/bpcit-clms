@@ -117,6 +117,7 @@ dashboardRouter.get(
         overdueTransactionsCount,
         pendingReservationsCount,
         recentTransactions,
+        announcements,
       ] = await Promise.all([
         prisma.bookCatalog.count({ where: { deletedAt: null } }),
         prisma.bookCopy.count({ where: { retiredAt: null } }),
@@ -145,6 +146,11 @@ dashboardRouter.get(
             },
           },
         }),
+        prisma.announcement.findMany({
+          take: 5,
+          orderBy: [{ isPinned: "desc" }, { publishedAt: "desc" }],
+          select: { id: true, title: true, content: true, isPinned: true, publishedAt: true },
+        }),
       ]);
 
       res.status(200).json({
@@ -159,6 +165,7 @@ dashboardRouter.get(
           overdueTransactionsCount,
           pendingReservationsCount,
           recentTransactions,
+          announcements,
         },
       });
     } catch (err) {
